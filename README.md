@@ -10,6 +10,11 @@ Flavors and story text fall back to local content in
 [`lib/placeholder-data.ts`](lib/placeholder-data.ts) whenever Sanity isn't
 configured, so nothing ever looks broken or empty.
 
+Picking this repo up on a new machine (or restoring secrets after a fresh
+clone)? See [DEPLOY.md](DEPLOY.md) for the full environment variable
+reference and shipping checklist, including the pint shop's Stripe/Notion
+setup.
+
 ## 1. Local development
 
 ```bash
