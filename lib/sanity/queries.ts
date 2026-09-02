@@ -145,3 +145,47 @@ export async function getSiteSettings(): Promise<StorySettings> {
     return placeholderStory;
   }
 }
+
+export interface ShopSettings {
+  pickupAddress?: string;
+  deliveryFee: number;
+}
+
+/**
+ * Deliberately separate from getSiteSettings(): pickupAddress must never
+ * reach a public page. Only call this from server-side checkout/webhook/
+ * success code, never from /shop's own rendering.
+ */
+export async function getShopSettings(): Promise<ShopSettings> {
+  if (!sanityClient) return { deliveryFee: 0 };
+  try {
+    const raw = await sanityClient.fetch<{ pickupAddress?: string; deliveryFee?: number } | null>(
+      `*[_type == "siteSettings"][0] { pickupAddress, deliveryFee }`
+    );
+    return {
+      pickupAddress: raw?.pickupAddress,
+      deliveryFee: raw?.deliveryFee ?? 0,
+    };
+  } catch (error) {
+    console.error("Sanity: failed to fetch shop settings.", error);
+    return { deliveryFee: 0 };
+  }
+}
+
+/**
+ * Narrower than getShopSettings(): selects only deliveryFee, which is safe
+ * to pass to client components (e.g. the cart panel needs to show it before
+ * checkout). Never add pickupAddress to this query.
+ */
+export async function getPublicDeliveryFee(): Promise<number> {
+  if (!sanityClient) return 0;
+  try {
+    const raw = await sanityClient.fetch<{ deliveryFee?: number } | null>(
+      `*[_type == "siteSettings"][0] { deliveryFee }`
+    );
+    return raw?.deliveryFee ?? 0;
+  } catch (error) {
+    console.error("Sanity: failed to fetch delivery fee.", error);
+    return 0;
+  }
+}

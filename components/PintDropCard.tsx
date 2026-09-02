@@ -1,0 +1,80 @@
+"use client";
+
+import { useState } from "react";
+import { MediaFrame } from "./MediaFrame";
+import { useCart } from "./CartContext";
+import { toneForFlavor } from "@/lib/flavor-tone";
+import type { Flavor, PintDrop } from "@/lib/types";
+
+interface PintDropCardProps {
+  drop: PintDrop;
+  flavor?: Flavor;
+}
+
+export function PintDropCard({ drop, flavor }: PintDropCardProps) {
+  const { addItem, items } = useCart();
+  const [quantity, setQuantity] = useState(1);
+  const [justAdded, setJustAdded] = useState(false);
+
+  const soldOut = drop.quantityAvailable <= 0;
+  const slug = drop.flavorName.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  const alreadyInCart = items.find((item) => item.pintDropId === drop.notionPageId)?.quantity ?? 0;
+  const remaining = Math.max(0, drop.quantityAvailable - alreadyInCart);
+
+  function handleAdd() {
+    addItem(drop, flavor?.heroImageUrl, quantity);
+    setJustAdded(true);
+    setTimeout(() => setJustAdded(false), 1500);
+  }
+
+  return (
+    <div>
+      <MediaFrame
+        src={flavor?.heroImageUrl}
+        alt={drop.flavorName}
+        tone={toneForFlavor(slug)}
+        label={drop.flavorName}
+        className="aspect-[4/5]"
+        sizes="(min-width: 640px) 50vw, 100vw"
+      />
+
+      <div className="mt-4 flex items-start justify-between gap-3">
+        <div>
+          <p className="text-sm uppercase tracking-[0.15em] text-bone">{drop.flavorName}</p>
+          <p className="mt-1 text-xs text-bone-dim">${drop.price.toFixed(2)} / pint</p>
+        </div>
+        <span className="mt-0.5 shrink-0 text-[10px] uppercase tracking-[0.2em] text-bone-dim/70">
+          {soldOut ? "Sold out" : `${drop.quantityAvailable} left`}
+        </span>
+      </div>
+
+      {!soldOut && (
+        <div className="mt-5 flex items-center gap-4">
+          <div className="flex items-center gap-3">
+            <label className="text-xs uppercase tracking-[0.2em] text-bone-dim">Qty</label>
+            <input
+              type="number"
+              min={1}
+              max={Math.max(1, remaining)}
+              value={quantity}
+              disabled={remaining <= 0}
+              onChange={(e) =>
+                setQuantity(Math.max(1, Math.min(Math.max(1, remaining), Number(e.target.value) || 1)))
+              }
+              className="w-16 bg-transparent border-b border-bone/25 py-1 text-bone focus:outline-none focus:border-bone [color-scheme:dark] disabled:opacity-40"
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={handleAdd}
+            disabled={remaining <= 0}
+            className="flex-1 text-xs uppercase tracking-[0.25em] bg-bone text-ink px-6 py-3 hover:bg-cherry hover:text-bone transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {remaining <= 0 ? "In cart" : justAdded ? "Added" : "Add to cart"}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

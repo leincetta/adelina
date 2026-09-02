@@ -8,6 +8,7 @@ export const siteSettings = defineType({
     { name: "homepage", title: "Homepage" },
     { name: "story", title: "Story" },
     { name: "pintClub", title: "Pint Club Email" },
+    { name: "shop", title: "Shop" },
   ],
   fields: [
     defineField({
@@ -107,6 +108,23 @@ export const siteSettings = defineType({
       initialValue:
         "You're on the list.\n\nFlavor drops, pop-up locations, and pint restocks — every two weeks, straight to this inbox. Nothing else.\n\nSee you at the next one.\n\n— Adelina",
       validation: (rule) => rule.required(),
+    }),
+    defineField({
+      name: "pickupAddress",
+      title: "Pickup address",
+      description:
+        "Where pint pickups happen. Never shown on the public shop page — only revealed to a customer after they've paid, in their confirmation email/page.",
+      type: "text",
+      rows: 2,
+      group: "shop",
+    }),
+    defineField({
+      name: "deliveryFee",
+      title: "Delivery fee",
+      description: "Flat fee (dollars) added at checkout when a customer chooses delivery instead of pickup.",
+      type: "number",
+      initialValue: 0,
+      group: "shop",
     }),
   ],
   preview: {
