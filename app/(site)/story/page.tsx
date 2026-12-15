@@ -114,7 +114,7 @@ export default async function AboutPage() {
         />
       </div>
 
-      <section className="py-32 px-5 text-center sm:px-8">
+      <section className="pt-32 pb-20 px-5 text-center sm:px-8">
         <h2 className="mx-auto max-w-[14ch] text-balance text-display leading-[0.86]">Have a moment worth a scoop?</h2>
         <Link
           href="/book"

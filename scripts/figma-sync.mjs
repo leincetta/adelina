@@ -107,6 +107,49 @@ ${paths.map((d) => `      <path d="${d}" fill="var(--color-cherry)" />`).join("\
 await writeFile(path.join(root, "components/Logo.tsx"), component);
 console.log("Logo: components/Logo.tsx");
 
+/**
+ * The shape of a cut-out as a few overlapping circles that follow the object
+ * itself ([x, y, r]: x and r as a share of the width, y of the height), so the
+ * fruit pile can make each piece land and rest on its real shape. Circles,
+ * not an outline, so a curved banana rests on its curve and not on the empty
+ * space inside it.
+ */
+async function shapeOf(file) {
+  const { data, info } = await sharp(file).ensureAlpha().extractChannel(3).resize(64, 64, { fit: "inside" }).raw().toBuffer({ resolveWithObject: true });
+  const W = info.width;
+  const H = info.height;
+  const inside = (x, y) => x >= 0 && y >= 0 && x < W && y < H && data[y * W + x] > 110;
+  const edge = [];
+  const body = [];
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      if (!inside(x, y)) continue;
+      body.push([x, y]);
+      if (!inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1) || !inside(x, y + 1)) edge.push([x, y]);
+    }
+  }
+  // How far each pixel is from the edge: the biggest circle that fits there.
+  const room = body.map(([x, y]) => Math.min(...edge.map(([ex, ey]) => Math.hypot(ex - x, ey - y))) + 0.5);
+  const covered = new Uint8Array(body.length);
+  const circles = [];
+  const smallest = Math.max(W, H) * 0.04;
+  while (circles.length < 12) {
+    let best = -1;
+    body.forEach((_, i) => {
+      if (!covered[i] && (best < 0 || room[i] > room[best])) best = i;
+    });
+    if (best < 0 || room[best] < smallest) break;
+    const [cx, cy] = body[best];
+    const r = room[best];
+    circles.push([cx, cy, r]);
+    body.forEach(([x, y], i) => {
+      if (Math.hypot(x - cx, y - cy) <= r * 1.15) covered[i] = 1;
+    });
+    if (covered.reduce((a, b) => a + b, 0) / body.length > 0.93) break;
+  }
+  return circles.map(([x, y, r]) => [+((x + 0.5) / W).toFixed(3), +((y + 0.5) / H).toFixed(3), +(r / W).toFixed(3)]);
+}
+
 // 4. Photos and cut-outs from the Assets page, one Figma section per topic
 if (config.assetsPage) {
   const { nodes: pageNodes } = await figma(`/files/${config.fileKey}/nodes?ids=${config.assetsPage}`);
@@ -144,6 +187,10 @@ if (config.assetsPage) {
   for (const ref of refs) {
     if (!missing.includes(ref)) {
       info[ref] = cache[ref];
+      if (info[ref].cutout && !info[ref].shape) {
+        info[ref] = { ...info[ref], shape: await shapeOf(path.join(dir, info[ref].file)) };
+        delete info[ref].hull; // the older outline format
+      }
       continue;
     }
     const url = meta.images[ref];
@@ -161,7 +208,7 @@ if (config.assetsPage) {
     const resized = original.resize({ width: cutout ? 1200 : 2000, height: cutout ? 1200 : 2000, fit: "inside", withoutEnlargement: true });
     const out = cutout ? resized.webp({ quality: 85, alphaQuality: 90 }) : resized.flatten({ background: "#f6f0e5" }).jpeg({ quality: 82, mozjpeg: true });
     const { width, height } = await out.toFile(path.join(dir, file));
-    info[ref] = cutout ? { file, w: width, h: height, cutout, trimmed: true } : { file, w: width, h: height, cutout };
+    info[ref] = cutout ? { file, w: width, h: height, cutout, trimmed: true, shape: await shapeOf(path.join(dir, file)) } : { file, w: width, h: height, cutout };
   }
   // Images that left every section go away.
   const keep = new Set([...refs.map((r) => info[r].file), "index.json"]);
@@ -176,6 +223,7 @@ if (config.assetsPage) {
         w: info[ref].w,
         h: info[ref].h,
         cutout: info[ref].cutout,
+        ...(info[ref].shape ? { shape: info[ref].shape } : {}),
         name,
         tags: name.toLowerCase().match(/\b(hero|wide|tall|still|many)\b/g) ?? [],
         // Real-world size of a cut-out, from its name ("Fruit · cherries · 7cm"):

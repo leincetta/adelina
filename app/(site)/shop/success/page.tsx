@@ -41,7 +41,7 @@ export default async function ShopSuccessPage({
   const { pickupAddress } = await getShopSettings();
 
   return (
-    <div className="pt-32 pb-28 px-5 sm:px-8">
+    <div className="pt-32 pb-16 px-5 sm:px-8">
       <div className="mx-auto max-w-md text-center">
         <Reveal>
           <p className="text-small uppercase tracking-[0.02em] text-content-dim">Order confirmed</p>
@@ -86,7 +86,7 @@ export default async function ShopSuccessPage({
 
 function ShopSuccessFallback() {
   return (
-    <div className="pt-32 pb-28 px-5 sm:px-8">
+    <div className="pt-32 pb-16 px-5 sm:px-8">
       <div className="mx-auto max-w-md text-center">
         <p className="text-small uppercase tracking-[0.02em] text-content-dim">Order confirmed</p>
         <h1 className="mt-4 text-display leading-tight">You&apos;re set.</h1>

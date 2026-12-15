@@ -220,3 +220,16 @@ body {
     translate: 0 calc(var(--lore-drift, 0) * -1);
   }
 }
+
+/*
+ * Once the fruit pile has dropped at the bottom of a page (components/mood/FruitPile),
+ * text and links come in front of it (the pile is z-[45]), so they stay readable and
+ * clickable. In the base layer, so Tailwind classes win: things placed with `absolute`
+ * or `fixed` stay where they are, and the page doesn't move when the fruit drops.
+ */
+@layer base {
+  .pile-down main :where(a, button, h1, h2, h3, h4, p, li, label, input, textarea, select) {
+    position: relative;
+    z-index: 46;
+  }
+}

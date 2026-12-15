@@ -106,7 +106,7 @@ export default async function StoryPage({ params }: StoryPageProps) {
     : ["Arriving", "The first scoop", "Seconds", "Somebody laughing", "What was left", "Leaving"].map((label) => ({ label }));
 
   return (
-    <article className="story overflow-x-clip pb-32" style={storyThemeStyle(story.theme)} data-header-tone="dark">
+    <article className="story overflow-x-clip pb-16" style={storyThemeStyle(story.theme)} data-header-tone="dark">
       <div className="pt-28">
         <MoodBoard board={hero} />
       </div>

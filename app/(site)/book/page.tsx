@@ -26,7 +26,7 @@ export default async function BookPage({ searchParams }: BookPageProps) {
   const initialFlavors = flavor === undefined ? [] : Array.isArray(flavor) ? flavor : [flavor];
 
   return (
-    <div className="pt-32 pb-28 px-5 sm:px-8">
+    <div className="pt-32 pb-16 px-5 sm:px-8">
       <div className="mx-auto max-w-3xl">
         <Reveal>
           <p className="text-small uppercase tracking-[0.02em] text-content-dim">

@@ -36,7 +36,7 @@ export default async function ShopPage() {
 
   return (
     <CartProvider>
-      <div className="overflow-x-clip pb-32">
+      <div className="overflow-x-clip pb-16">
         <section className="grid gap-10 px-5 pt-28 sm:px-8 md:min-h-svh md:grid-cols-12 md:items-center md:gap-6 md:pt-32 md:pb-12">
           <div className="md:col-span-5">
             <p className="text-small uppercase tracking-[0.02em] text-content-dim">Shop</p>

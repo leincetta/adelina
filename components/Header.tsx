@@ -177,7 +177,7 @@ export function Header() {
       {/* Bottom corners */}
       <div
         data-site-chrome
-        className={`pointer-events-none fixed inset-x-0 bottom-0 z-40 hidden transition-colors duration-300 md:block ${toneClass(bottomTone)}`}
+        className={`pointer-events-none fixed inset-x-0 bottom-0 z-[47] hidden transition-colors duration-300 md:block ${toneClass(bottomTone)}`}
       >
         <div className="grid w-full grid-cols-3 items-end px-8 pb-5 text-small font-medium leading-none [&_a]:pointer-events-auto">
           <p>

@@ -16,6 +16,8 @@ export interface Asset {
   name: string;
   /** "hero", "wide" or "tall", from the layer name. */
   tags: string[];
+  /** A cut-out's shape as circles [x, y, r]: x and r as a share of the width, y of the height. */
+  shape?: number[][];
   /** Real-world size, longest side in cm, from the Figma name ("· 7cm"). */
   cm?: number;
 }
