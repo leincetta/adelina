@@ -96,7 +96,7 @@ export function SignupForm({ variant = "inline", className = "" }: SignupFormPro
       <button
         type="submit"
         disabled={status === "submitting"}
-        className="shrink-0 text-xs uppercase tracking-[0.25em] bg-bone text-ink px-6 py-3 hover:bg-cherry hover:text-bone transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        className="shrink-0 text-xs uppercase tracking-[0.25em] bg-bone text-ink px-6 py-3 hover:bg-bone-dim transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
       >
         {status === "submitting" ? "Joining…" : "Join"}
       </button>

@@ -36,8 +36,6 @@ export interface PintDrop {
   flavorName: string;
   quantityAvailable: number;
   price: number;
-  pickupWindows: string[];
-  deliveryAvailable: boolean;
 }
 
 /** A line in the shopping cart. Carries enough of its own data (image included) to render the cart panel without re-fetching. */
@@ -47,7 +45,5 @@ export interface CartItem {
   price: number;
   quantity: number;
   quantityAvailable: number;
-  pickupWindows: string[];
-  deliveryAvailable: boolean;
   heroImageUrl?: string;
 }

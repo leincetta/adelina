@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getActivePintDrops } from "@/lib/shop";
+import { findFlavorForDrop, getActivePintDrops } from "@/lib/shop";
 import { getAllFlavors } from "@/lib/sanity/queries";
 import { Reveal } from "@/components/Reveal";
 import { PintDropCard } from "@/components/PintDropCard";
@@ -18,7 +18,7 @@ export default async function ShopPage() {
   const [drops, flavors] = await Promise.all([getActivePintDrops(), getAllFlavors()]);
 
   return (
-    <CartProvider>
+    <CartProvider drops={drops}>
       <div className="pt-32 pb-28 px-5 sm:px-8">
         <div className="mx-auto max-w-5xl">
           <Reveal>
@@ -27,8 +27,9 @@ export default async function ShopPage() {
               This batch, while it lasts.
             </h1>
             <p className="mt-6 max-w-xl text-bone-dim">
-              Whatever&apos;s in the case right now. Add a few flavors to your cart, then
-              pick a window we offer for pickup.
+              Whatever&apos;s in the case right now. Batches are tiny, so there are no
+              set pickup times: after you check out, Leandro reaches out personally to
+              arrange getting your pints to you.
             </p>
           </Reveal>
 
@@ -45,7 +46,7 @@ export default async function ShopPage() {
           ) : (
             <div className="mt-16 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-14">
               {drops.map((drop, i) => {
-                const flavor = flavors.find((f) => f.name === drop.flavorName);
+                const flavor = findFlavorForDrop(flavors, drop.flavorName);
                 return (
                   <Reveal key={drop.notionPageId} delay={i * 80}>
                     <PintDropCard drop={drop} flavor={flavor} />

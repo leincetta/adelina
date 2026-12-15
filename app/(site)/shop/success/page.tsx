@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import Stripe from "stripe";
 import { Reveal } from "@/components/Reveal";
-import { getShopSettings } from "@/lib/sanity/queries";
+import { ClearCartOnMount } from "@/components/CartContext";
+import { siteConfig } from "@/lib/site-config";
 
 export const metadata: Metadata = { title: "Order confirmed" };
 export const dynamic = "force-dynamic";
@@ -14,34 +16,33 @@ export default async function ShopSuccessPage({
 }) {
   const { session_id } = await searchParams;
 
-  if (!session_id || !process.env.STRIPE_SECRET_KEY) {
-    return <ShopSuccessFallback />;
-  }
-
-  const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+  // Only Stripe sends people here, always with a session id.
+  if (!session_id) redirect("/shop");
 
   let session: Stripe.Checkout.Session | null = null;
-  try {
-    // Read straight from Stripe rather than any local write — the webhook
-    // that updates inventory/logs the order runs asynchronously and may not
-    // have finished by the time the customer lands here. Expanding
-    // line_items gets us the purchased flavors/quantities directly from
-    // Stripe, without needing the compact metadata blob or another Notion read.
-    session = await stripe.checkout.sessions.retrieve(session_id, { expand: ["line_items"] });
-  } catch (error) {
-    console.error("Shop success page: failed to retrieve Stripe session.", error);
+  if (process.env.STRIPE_SECRET_KEY) {
+    try {
+      // Read straight from Stripe rather than any local write — the webhook
+      // that updates inventory/logs the order runs asynchronously and may not
+      // have finished by the time the customer lands here. Expanding
+      // line_items gets us the purchased flavors/quantities directly from
+      // Stripe, without needing the compact metadata blob or another Notion read.
+      const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+      session = await stripe.checkout.sessions.retrieve(session_id, { expand: ["line_items"] });
+    } catch (error) {
+      console.error("Shop success page: failed to retrieve Stripe session.", error);
+    }
   }
 
   if (!session || session.status !== "complete") {
-    return <ShopSuccessFallback />;
+    return <OrderNotConfirmed />;
   }
 
-  const pickupWindow = session.metadata?.pickupWindow;
   const pintItems = session.line_items?.data ?? [];
-  const { pickupAddress } = await getShopSettings();
 
   return (
     <div className="pt-32 pb-28 px-5 sm:px-8">
+      <ClearCartOnMount />
       <div className="mx-auto max-w-md text-center">
         <Reveal>
           <p className="text-xs uppercase tracking-[0.35em] text-bone-dim">Order confirmed</p>
@@ -57,20 +58,12 @@ export default async function ShopSuccessPage({
             ))}
           </ul>
 
-          <div className="mt-8 space-y-3 text-bone-dim">
-            <p>
-              <span className="text-bone">Window:</span>{" "}
-              {pickupWindow || "We'll follow up with the details."}
-            </p>
-            <p>
-              <span className="text-bone">Address:</span>{" "}
-              {pickupAddress || "We'll follow up with the address."}
-            </p>
-          </div>
-
-          <p className="mt-8 text-sm text-bone-dim">
-            A confirmation just went to your email.
+          <p className="mt-8 text-bone-dim">
+            Batches are tiny, so there are no set pickup times. Leandro will reach out
+            personally to arrange the best way to get your pints to you.
           </p>
+
+          <p className="mt-6 text-sm text-bone-dim">A receipt is on its way to your email.</p>
 
           <Link
             href="/shop"
@@ -84,14 +77,24 @@ export default async function ShopSuccessPage({
   );
 }
 
-function ShopSuccessFallback() {
+/** Shown when Stripe can't confirm the session: never claim an order went through. */
+function OrderNotConfirmed() {
   return (
     <div className="pt-32 pb-28 px-5 sm:px-8">
       <div className="mx-auto max-w-md text-center">
-        <p className="text-xs uppercase tracking-[0.35em] text-bone-dim">Order confirmed</p>
-        <h1 className="mt-4 text-4xl sm:text-5xl uppercase leading-tight">You&apos;re set.</h1>
+        <p className="text-xs uppercase tracking-[0.35em] text-bone-dim">Order</p>
+        <h1 className="mt-4 text-3xl sm:text-4xl uppercase leading-tight text-balance">
+          We couldn&apos;t confirm this order.
+        </h1>
         <p className="mt-8 text-bone-dim">
-          A confirmation is on its way to your email with pickup details.
+          If you were charged, your order is safe. Write to{" "}
+          <a
+            href={`mailto:${siteConfig.email}`}
+            className="underline underline-offset-4 hover:text-bone"
+          >
+            {siteConfig.email}
+          </a>{" "}
+          and we&apos;ll sort it out.
         </p>
         <Link
           href="/shop"

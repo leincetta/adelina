@@ -43,7 +43,7 @@ export function PintDropCard({ drop, flavor }: PintDropCardProps) {
           <p className="text-sm uppercase tracking-[0.15em] text-bone">{drop.flavorName}</p>
           <p className="mt-1 text-xs text-bone-dim">${drop.price.toFixed(2)} / pint</p>
         </div>
-        <span className="mt-0.5 shrink-0 text-[10px] uppercase tracking-[0.2em] text-bone-dim/70">
+        <span className="mt-0.5 shrink-0 text-[10px] uppercase tracking-[0.2em] text-cherry">
           {soldOut ? "Sold out" : `${drop.quantityAvailable} left`}
         </span>
       </div>
@@ -69,7 +69,7 @@ export function PintDropCard({ drop, flavor }: PintDropCardProps) {
             type="button"
             onClick={handleAdd}
             disabled={remaining <= 0}
-            className="flex-1 text-xs uppercase tracking-[0.25em] bg-bone text-ink px-6 py-3 hover:bg-cherry hover:text-bone transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex-1 text-xs uppercase tracking-[0.25em] bg-bone text-ink px-6 py-3 hover:bg-bone-dim transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {remaining <= 0 ? "In cart" : justAdded ? "Added" : "Add to cart"}
           </button>

@@ -1,49 +1,47 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useSyncExternalStore } from "react";
+import { cartStore } from "@/lib/cart-store";
 import type { CartItem, PintDrop } from "@/lib/types";
-
-const STORAGE_KEY = "adelina-pint-cart";
 
 interface CartContextValue {
   items: CartItem[];
   addItem: (drop: PintDrop, heroImageUrl: string | undefined, quantity: number) => void;
   updateQuantity: (pintDropId: string, quantity: number) => void;
   removeItem: (pintDropId: string) => void;
-  clearCart: () => void;
   totalCount: number;
   subtotal: number;
 }
 
 const CartContext = createContext<CartContextValue | null>(null);
 
-export function CartProvider({ children }: { children: React.ReactNode }) {
-  const [items, setItems] = useState<CartItem[]>([]);
-  const [hydrated, setHydrated] = useState(false);
+/**
+ * `drops` are the live listings the page just read from Notion. A cart saved
+ * days ago is checked against them on every render: drops that are gone or
+ * sold out fall out, and price and stock come from Notion, not from storage.
+ */
+export function CartProvider({ drops, children }: { drops: PintDrop[]; children: React.ReactNode }) {
+  const stored = useSyncExternalStore(
+    cartStore.subscribe,
+    cartStore.getSnapshot,
+    cartStore.getServerSnapshot
+  );
 
-  // Load any cart left over from a previous visit. Runs once, after mount,
-  // so server-rendered markup never has to guess what's in localStorage.
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) setItems(JSON.parse(raw));
-    } catch {
-      // Corrupt or inaccessible storage — start with an empty cart.
-    }
-    setHydrated(true);
-  }, []);
-
-  useEffect(() => {
-    if (!hydrated) return;
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-    } catch {
-      // Storage unavailable (private browsing, etc.) — cart just won't persist.
-    }
-  }, [items, hydrated]);
+  const items: CartItem[] = [];
+  for (const item of stored) {
+    const drop = drops.find((d) => d.notionPageId === item.pintDropId);
+    if (!drop || drop.quantityAvailable <= 0) continue;
+    items.push({
+      ...item,
+      flavorName: drop.flavorName,
+      price: drop.price,
+      quantityAvailable: drop.quantityAvailable,
+      quantity: Math.min(item.quantity, drop.quantityAvailable),
+    });
+  }
 
   function addItem(drop: PintDrop, heroImageUrl: string | undefined, quantity: number) {
-    setItems((prev) => {
+    cartStore.update((prev) => {
       const cap = drop.quantityAvailable;
       const existing = prev.find((item) => item.pintDropId === drop.notionPageId);
       if (existing) {
@@ -61,8 +59,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           price: drop.price,
           quantity: Math.min(cap, quantity),
           quantityAvailable: cap,
-          pickupWindows: drop.pickupWindows,
-          deliveryAvailable: drop.deliveryAvailable,
           heroImageUrl,
         },
       ];
@@ -70,7 +66,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }
 
   function updateQuantity(pintDropId: string, quantity: number) {
-    setItems((prev) =>
+    cartStore.update((prev) =>
       quantity <= 0
         ? prev.filter((item) => item.pintDropId !== pintDropId)
         : prev.map((item) =>
@@ -82,11 +78,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }
 
   function removeItem(pintDropId: string) {
-    setItems((prev) => prev.filter((item) => item.pintDropId !== pintDropId));
-  }
-
-  function clearCart() {
-    setItems([]);
+    cartStore.update((prev) => prev.filter((item) => item.pintDropId !== pintDropId));
   }
 
   const totalCount = items.reduce((sum, item) => sum + item.quantity, 0);
@@ -94,7 +86,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <CartContext.Provider
-      value={{ items, addItem, updateQuantity, removeItem, clearCart, totalCount, subtotal }}
+      value={{ items, addItem, updateQuantity, removeItem, totalCount, subtotal }}
     >
       {children}
     </CartContext.Provider>
@@ -105,4 +97,11 @@ export function useCart() {
   const ctx = useContext(CartContext);
   if (!ctx) throw new Error("useCart must be used within a CartProvider");
   return ctx;
+}
+
+/** Empties the saved cart, e.g. on the order-confirmed page. */
+export function ClearCartOnMount() {
+  // Writes to localStorage (outside React) and sets no React state.
+  useEffect(() => cartStore.clear(), []);
+  return null;
 }

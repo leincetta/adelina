@@ -145,7 +145,7 @@ export function BookingForm({ flavors }: BookingFormProps) {
                 <div
                   className={`relative rounded-sm ring-1 transition-all ${
                     selected
-                      ? "ring-2 ring-cherry"
+                      ? "ring-2 ring-bone"
                       : "ring-bone/15 group-hover:ring-bone/40"
                   }`}
                 >
@@ -159,7 +159,7 @@ export function BookingForm({ flavors }: BookingFormProps) {
                   <div
                     className={`absolute top-2 right-2 h-6 w-6 rounded-full border flex items-center justify-center transition-colors ${
                       selected
-                        ? "bg-cherry border-cherry"
+                        ? "bg-bone border-bone text-ink"
                         : "bg-ink/60 border-bone/40"
                     }`}
                   >
@@ -237,7 +237,7 @@ export function BookingForm({ flavors }: BookingFormProps) {
       <button
         type="submit"
         disabled={status === "submitting"}
-        className="text-xs uppercase tracking-[0.25em] bg-bone text-ink px-8 py-4 hover:bg-cherry hover:text-bone transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        className="text-xs uppercase tracking-[0.25em] bg-bone text-ink px-8 py-4 hover:bg-bone-dim transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
       >
         {status === "submitting" ? "Sending…" : "Send inquiry"}
       </button>
