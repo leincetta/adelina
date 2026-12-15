@@ -179,7 +179,7 @@ export function StackScene({ cards }: { cards: StackCard[] }) {
               "--s-accent": card.accent ?? "var(--color-frutilla)",
             })}
           >
-            <div className="grid h-full grid-rows-[auto_1fr] gap-6 bg-surface-soft p-6 shadow-[0_30px_60px_-30px_rgba(20,10,5,0.35)] md:grid-cols-2 md:grid-rows-1 md:p-10">
+            <div className="grid h-full grid-rows-[auto_1fr] gap-6 bg-surface-soft p-6 md:grid-cols-2 md:grid-rows-1 md:p-10">
               <div className="flex flex-col justify-end">
                 {card.kicker && <p className="text-small uppercase tracking-[0.02em] text-content-dim">{card.kicker}</p>}
                 <h3 className="mt-3 text-balance text-display leading-[0.86]">{card.title}</h3>

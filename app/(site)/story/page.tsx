@@ -16,10 +16,14 @@ export const metadata: Metadata = {
 };
 
 /**
- * Leandro's own words. One string per paragraph. Empty until he writes them;
- * in development a marked box shows where each goes.
+ * Leandro's own words, in the order the page tells them: a welcome, who I am,
+ * the town, gelato in Argentina, and why I do this. One string per paragraph.
+ * Empty until he writes them; in development a marked box shows where each goes.
  */
+const ABOUT_WELCOME = "";
 const ABOUT_WHO: string[] = [];
+const ABOUT_TOWN: string[] = [];
+const ABOUT_ARGENTINA: string[] = [];
 const ABOUT_WHY: string[] = [];
 
 function Slot({ name, hint }: { name: string; hint: string }) {
@@ -32,8 +36,9 @@ function Slot({ name, hint }: { name: string; hint: string }) {
 }
 
 /**
- * About is where it all comes together: who I am, why I do this, and what I
- * make (every flavor so far, A to Z). A scroll journey like the rest of the
+ * About opens with a welcome, then tells it in order: who I am, the town the
+ * name comes from, the gelato culture of Argentina, and why I do this. Then
+ * what I make (every flavor so far, A to Z). A scroll journey like the rest of the
  * site, with the full flavor list as the reason to come back.
  */
 export default async function AboutPage() {
@@ -53,14 +58,20 @@ export default async function AboutPage() {
       <div className="pt-28">
         <MoodBoard
           board={fillBoard(heroBoard(
-            "Each scoop is a story.",
-            "Who I am, why I do this, and everything I’ve made so far.",
+            "Welcome to Adelina.",
+            ABOUT_WELCOME || undefined,
             ["Me, in the kitchen", "The machine", "Grandpa’s lemon tree", "A first scoop"],
             ["lemon", "lemon-slice", "spoon", "cherry"],
             { kicker: "About", accent: "var(--color-limon)", cta: "Jump to the flavors", href: "#what-i-make" },
           ), me, cutoutsOrVibe("me", "kitchen"))}
         />
       </div>
+
+      {ABOUT_WELCOME === "" && (
+        <div className="px-5 sm:px-8">
+          <Slot name="ABOUT_WELCOME" hint="A line or two under “Welcome to Adelina.”" />
+        </div>
+      )}
 
       {/* Who I am: words fixed on the left, photos of me passing on the right */}
       <div className="mt-32 md:mt-48">
@@ -74,7 +85,34 @@ export default async function AboutPage() {
         </SplitScene>
       </div>
 
+      {/* The town the name comes from */}
+      <div className="mt-32 md:mt-48">
+        <SplitScene
+          kicker="The town"
+          title="Villa Adelina, Buenos Aires."
+          body={ABOUT_TOWN}
+          {...split(["The street", "The quinta", "Summer in the town"])}
+          flip
+        >
+          {ABOUT_TOWN.length === 0 && <Slot name="ABOUT_TOWN" hint="Villa Adelina: the town, the quinta, why the gelato carries its name." />}
+        </SplitScene>
+      </div>
+
       <ZoomScene kicker="Where it started" label="The lemon tree in Villa Adelina" title="It started with a lemon tree." src={lemonTree} />
+
+      {/* Gelato culture in Argentina */}
+      <div className="mt-32 md:mt-48">
+        <SplitScene
+          kicker="Gelato in Argentina"
+          title="Helado, Argentine style."
+          body={ABOUT_ARGENTINA}
+          {...split(["A heladería on a Sunday", "Dulce de leche", "A kilo to share"])}
+        >
+          {ABOUT_ARGENTINA.length === 0 && (
+            <Slot name="ABOUT_ARGENTINA" hint="The gelato culture you grew up with: the heladerías, the flavors, how it's shared." />
+          )}
+        </SplitScene>
+      </div>
 
       {/* Why I do this */}
       <div className="mt-32 md:mt-48">

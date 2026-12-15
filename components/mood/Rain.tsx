@@ -55,7 +55,7 @@ interface Placed {
  * Scatters drops over a 3-column grid of cells with jitter, so the rain is
  * dense but things rarely pile exactly on top of each other.
  */
-function scatter(seed: number, labels: string[], captions: string[], rows: number, photos: Asset[], deck: Deck): Placed[] {
+function scatter(seed: number, labels: string[], captions: string[], rows: number, photos: Asset[], deck: Deck, drawn: boolean): Placed[] {
   const rand = seeded(seed);
   const pick = <T,>(list: T[]) => list[Math.floor(rand() * list.length)];
   // Real photos, when the Figma topics have some: each drop takes the next one.
@@ -112,6 +112,8 @@ function scatter(seed: number, labels: string[], captions: string[], rows: numbe
         const left = baseLeft + rand() * 10;
         const width = 5 + rand() * 5;
         const front = rand() < 0.35;
+        // No fruit for this page (a story whose flavors have none): leave the gap rather than draw one.
+        if (!cut && !drawn) continue;
         const tumble = () => ({ spin: (rand() < 0.5 ? -1 : 1) * (120 + rand() * 260), speed: 0.6 + rand() * 1.4, rotate: rand() * 60 - 30 });
         if (cut?.tags.includes("many")) {
           // Small things (a pistachio) fall as a loose handful: each one its own
@@ -184,7 +186,7 @@ function DropView({ placed, index }: { placed: Placed; index: number }) {
     <Motion effect={drop.still ? "drift" : "fall"} spin={drop.still ? 0 : drop.spin} speed={drop.speed} rotate={drop.still ? 0 : drop.rotate} className="absolute" style={style}>
       {drop.src ? (
         // eslint-disable-next-line @next/next/no-img-element -- a transparent cut-out from the Figma Assets page
-        <img src={drop.src} alt="" className="w-full drop-shadow-[0_14px_18px_rgba(20,10,5,0.25)]" />
+        <img src={drop.src} alt="" className="w-full" />
       ) : (
         <LoreShape item={{ kind: drop.fruit, depth: "front", x: 0, y: 0, w: 100 }} />
       )}
@@ -210,10 +212,14 @@ interface RainProps {
   cutouts?: Asset[];
   /** One deck shared by every rain on the page, so fruit doesn't repeat from one to the next. */
   deck?: Deck;
+  /** Draw fruit when there are no cut-outs (the default). Off for a story: only its own fruit, or none. */
+  drawn?: boolean;
+  /** Keep everything behind the line, so a paragraph held in the middle stays readable. */
+  behind?: boolean;
 }
 
-export function Rain({ seed, labels, captions, rows = 4, children, className = "", photos = [], cutouts = [], deck }: RainProps) {
-  const drops = scatter(seed, labels, captions, rows, photos, deck ?? new Deck(cutouts));
+export function Rain({ seed, labels, captions, rows = 4, children, className = "", photos = [], cutouts = [], deck, drawn = true, behind = false }: RainProps) {
+  const drops = scatter(seed, labels, captions, rows, photos, deck ?? new Deck(cutouts), drawn).map((d) => (behind ? { ...d, front: false } : d));
   return (
     <section className={`relative ${className}`} style={{ height: `${rows * 45 + 60}svh` }}>
       <div aria-hidden className="pointer-events-none absolute inset-0 z-10">

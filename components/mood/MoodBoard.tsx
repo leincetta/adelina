@@ -120,7 +120,7 @@ export function MoodBoard({
           >
             {thing.src ? (
               // eslint-disable-next-line @next/next/no-img-element -- a transparent cut-out from the Figma Assets page
-              <img src={thing.src} alt="" className="w-full drop-shadow-[0_14px_18px_rgba(20,10,5,0.25)]" />
+              <img src={thing.src} alt="" className="w-full" />
             ) : (
               <LoreShape item={{ kind: thing.kind, depth: "front", x: 0, y: 0, w: 100 }} />
             )}

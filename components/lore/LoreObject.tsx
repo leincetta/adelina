@@ -54,7 +54,7 @@ export function LoreShape({ item }: { item: LoreItem }) {
   switch (item.kind) {
     case "polaroid":
       return (
-        <figure className="bg-[#fffdf7] p-[6%] pb-[4%] shadow-[0_18px_40px_-18px_rgba(20,10,5,0.45)]">
+        <figure className="bg-[#fffdf7] p-[6%] pb-[4%]">
           <Photo item={item} className="aspect-square" />
           <figcaption className="mt-[6%] truncate text-small text-[#241b14]">
             {item.caption}
@@ -65,7 +65,7 @@ export function LoreShape({ item }: { item: LoreItem }) {
       return (
         <Photo
           item={item}
-          className="aspect-[12/11] rounded-t-full rounded-b-[40%] shadow-[0_18px_40px_-20px_rgba(20,10,5,0.4)]"
+          className="aspect-[12/11] rounded-t-full rounded-b-[40%]"
         />
       );
     default:
@@ -92,7 +92,7 @@ function Fruit({ kind }: { kind: LoreKind }) {
   switch (kind) {
     case "lemon":
       return (
-        <svg viewBox="0 0 100 80" className="w-full overflow-visible drop-shadow-[0_14px_18px_rgba(20,10,5,0.25)]">
+        <svg viewBox="0 0 100 80" className="w-full overflow-visible">
           <ellipse cx="48" cy="44" rx="44" ry="33" fill="#f2c230" />
           <ellipse cx="30" cy="32" rx="13" ry="7" fill="#fbe48a" opacity="0.7" />
           <ellipse cx="84" cy="10" rx="9" ry="17" fill="#4d6b2f" transform="rotate(-40 84 10)" />
@@ -100,7 +100,7 @@ function Fruit({ kind }: { kind: LoreKind }) {
       );
     case "lemon-slice":
       return (
-        <svg viewBox="0 0 100 100" className="w-full drop-shadow-[0_14px_18px_rgba(20,10,5,0.2)]">
+        <svg viewBox="0 0 100 100" className="w-full">
           <circle cx="50" cy="50" r="50" fill="#e9b620" />
           <circle cx="50" cy="50" r="45" fill="#fbf1c4" />
           {Array.from({ length: 10 }, (_, i) => (
@@ -137,7 +137,7 @@ function Fruit({ kind }: { kind: LoreKind }) {
       );
     case "maracuya":
       return (
-        <svg viewBox="0 0 100 100" className="w-full drop-shadow-[0_14px_18px_rgba(20,10,5,0.25)]">
+        <svg viewBox="0 0 100 100" className="w-full">
           <circle cx="50" cy="50" r="50" fill="#5a2140" />
           <circle cx="50" cy="50" r="43" fill="#f0dfa8" />
           <circle cx="50" cy="50" r="37" fill="#f2b13a" />
@@ -148,7 +148,7 @@ function Fruit({ kind }: { kind: LoreKind }) {
       );
     case "cherry":
       return (
-        <svg viewBox="0 0 100 140" className="w-full overflow-visible drop-shadow-[0_12px_14px_rgba(20,10,5,0.25)]">
+        <svg viewBox="0 0 100 140" className="w-full overflow-visible">
           <path d="M52 0 C 56 30, 50 50, 50 60" stroke="#4d6b2f" strokeWidth="7" fill="none" strokeLinecap="round" />
           <circle cx="50" cy="95" r="45" fill="#8c1c2b" />
           <ellipse cx="34" cy="80" rx="12" ry="8" fill="#fff" opacity="0.35" />
@@ -156,7 +156,7 @@ function Fruit({ kind }: { kind: LoreKind }) {
       );
     case "cheese":
       return (
-        <svg viewBox="0 0 100 70" className="w-full drop-shadow-[0_14px_18px_rgba(20,10,5,0.2)]">
+        <svg viewBox="0 0 100 70" className="w-full">
           <path d="M0 70 L100 70 L100 30 L0 55 Z" fill="#f3d77a" />
           <circle cx="34" cy="62" r="5" fill="#d9b24a" />
           <circle cx="64" cy="54" r="6" fill="#d9b24a" />
@@ -173,7 +173,7 @@ function Fruit({ kind }: { kind: LoreKind }) {
       );
     case "wrapped-sandwich":
       return (
-        <svg viewBox="0 0 100 62" className="w-full drop-shadow-[0_14px_18px_rgba(20,10,5,0.25)]">
+        <svg viewBox="0 0 100 62" className="w-full">
           <rect x="1" y="1" width="98" height="60" rx="6" fill="#efe6d2" stroke="#cbbfa6" strokeWidth="1.5" />
           <rect x="35" y="1" width="30" height="60" fill="#c9c6bf" />
         </svg>

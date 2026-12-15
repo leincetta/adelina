@@ -138,7 +138,7 @@ export function FruitPile({ cutouts, floating }: { cutouts: Cutout[]; floating: 
       img.src = src;
       img.alt = "";
       img.draggable = false;
-      img.className = "absolute left-0 top-0 max-w-none select-none drop-shadow-[0_14px_18px_rgba(20,10,5,0.25)] will-change-transform";
+      img.className = "absolute left-0 top-0 max-w-none select-none will-change-transform";
       img.style.width = `${w}px`;
       img.style.height = `${h}px`;
       el.appendChild(img);
@@ -174,6 +174,8 @@ export function FruitPile({ cutouts, floating }: { cutouts: Cutout[]; floating: 
     };
 
     const drop = () => {
+      // A page with no pile at all (the Stories list): <div data-pile="none">.
+      if (document.querySelector<HTMLElement>("main [data-pile]")?.dataset.pile === "none") return;
       engine = Engine.create({ enableSleeping: true, positionIterations: 10, velocityIterations: 8 });
       engine.gravity.y = 1.2;
       walls = bounds();
@@ -208,8 +210,11 @@ export function FruitPile({ cutouts, floating }: { cutouts: Cutout[]; floating: 
       }
 
       // 2. All the fruit falls in from above, one after another.
+      // A page can keep the pile to its own fruit (a story: <div data-pile='["/photos/…"]'>).
+      const only = document.querySelector<HTMLElement>("main [data-pile]")?.dataset.pile;
+      const allowed = only ? new Set<string>(JSON.parse(only)) : undefined;
       const list = cutouts
-        .filter((c) => c.cm && !c.tags.includes("still"))
+        .filter((c) => c.cm && !c.tags.includes("still") && (!allowed || allowed.has(c.src)))
         .flatMap((c) => (c.tags.includes("many") ? Array.from({ length: HANDFUL }, () => c) : [c]))
         .sort(() => Math.random() - 0.5);
       list.forEach((c, i) => {

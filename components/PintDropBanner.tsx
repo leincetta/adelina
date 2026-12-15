@@ -54,7 +54,7 @@ export function PintDropBanner() {
     <aside
       role="region"
       aria-label="Pints available now"
-      className={`fixed inset-x-3 bottom-3 z-[48] sm:inset-x-auto sm:right-6 sm:bottom-6 md:bottom-20 sm:w-[24rem] bg-[var(--color-cherry)] text-[var(--color-bone)] shadow-[0_20px_60px_-15px_rgba(36,27,20,0.55)] transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+      className={`fixed inset-x-3 bottom-3 z-[48] sm:inset-x-auto sm:right-6 sm:bottom-6 md:bottom-20 sm:w-[24rem] bg-[var(--color-cherry)] text-[var(--color-bone)] transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
         visible ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-8 opacity-0"
       }`}
     >

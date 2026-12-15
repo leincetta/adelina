@@ -31,7 +31,7 @@ export function ScoopTower({ stories }: { stories: Story[] }) {
           <Link
             key={story._id}
             href={`/stories/${story.slug}`}
-            className={`story group relative -mt-10 flex w-full min-h-52 flex-col items-center justify-center rounded-t-[12rem] rounded-b-[45%] px-10 pt-12 pb-16 text-center shadow-[0_18px_40px_-24px_rgba(36,27,20,0.45)] ring-1 ring-black/5 transition-transform duration-500 ease-out hover:-translate-y-1 ${shift}`}
+            className={`story group relative -mt-10 flex w-full min-h-52 flex-col items-center justify-center rounded-t-[12rem] rounded-b-[45%] px-10 pt-12 pb-16 text-center ring-1 ring-black/5 transition-transform duration-500 ease-out hover:-translate-y-1 ${shift}`}
             style={{ ...storyThemeStyle(story.theme), zIndex: count - i + 1 }}
           >
             <p className="text-small uppercase tracking-[0.02em] s-muted">{storyWhen(story)}</p>

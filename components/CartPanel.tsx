@@ -66,7 +66,7 @@ export function CartPanel() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="fixed bottom-6 right-5 z-50 text-small uppercase tracking-[0.02em] bg-content text-surface px-6 py-4 shadow-lg hover:bg-cherry hover:text-bone transition-colors"
+        className="fixed bottom-6 right-5 z-50 text-small uppercase tracking-[0.02em] bg-content text-surface px-6 py-4 hover:bg-cherry hover:text-bone transition-colors"
       >
         Cart ({totalCount})
       </button>

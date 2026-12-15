@@ -20,9 +20,37 @@ export interface Asset {
   shape?: number[][];
   /** Real-world size, longest side in cm, from the Figma name ("· 7cm"). */
   cm?: number;
+  /** Handwriting laid over this photo in Figma ("hand" layers on top of it). */
+  overlays?: Overlay[];
+}
+
+/** A handwritten note on a photo: ink on transparent, placed as a share (0 to 1) of the photo's width and height. */
+export interface Overlay {
+  src: string;
+  x: number;
+  y: number;
+  width: number;
+  /** The note's width over its height. */
+  aspect: number;
+}
+
+/** A handwritten note from the Figma "Handwriting" section: clean ink on transparent, for one slot on a story page. */
+export interface Note {
+  src: string;
+  w: number;
+  h: number;
+  /** Where it goes on the page: "recipe", "aside", "note". */
+  slot: string;
+  ink?: string;
 }
 
 const TOPICS = (data as { topics: Record<string, Asset[]> }).topics;
+const HANDWRITING = ((data as { handwriting?: Record<string, Note[]> }).handwriting ?? {}) as Record<string, Note[]>;
+
+/** A story's handwritten notes, by slot. */
+export function handwritingOf(story: string): Record<string, Note> {
+  return Object.fromEntries((HANDWRITING[story] ?? []).map((n) => [n.slot, n]));
+}
 
 export function photosOf(...topics: string[]): Asset[] {
   return topics.flatMap((t) => TOPICS[t] ?? []).filter((a) => !a.cutout);
@@ -102,6 +130,42 @@ export function cutoutsOf(...topics: string[]): Asset[] {
 export function cutoutsOrVibe(...topics: string[]): Asset[] {
   const own = cutoutsOf(...topics);
   return own.length ? own : cutoutsOf("vibe");
+}
+
+/** Other words a story might use for a fruit (the cut-out's own word always counts). */
+const FRUIT_WORDS: Record<string, string[]> = {
+  blackberry: ["blackberr"],
+  cherries: ["cherr", "amarena"],
+  maracuya: ["maracuya", "passion fruit"],
+  chocolate: ["chocolate", "fondente", "cacao"],
+  lemon: ["lemon", "limon"],
+  fig: ["fig"],
+};
+
+const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+/** The fruit a cut-out shows, from its Figma name: "Fruit · lemon slice · 7cm" is "lemon", "Pistachio open · many" is "pistachio". */
+export function fruitOf(a: Asset): string {
+  const part = a.name
+    .split(/\s*[·•|]\s*/)
+    .map((p) => plain(p.trim()))
+    .find((p) => p && p !== "fruit" && !/^\d/.test(p) && !a.tags.includes(p));
+  return (part ?? "").split(/\s+/)[0];
+}
+
+/**
+ * The fruit for one story: its own cut-outs from Figma, plus the shared ones
+ * whose fruit is in it (a flavor's name, what's inside, the notes). A matcha
+ * story gets matcha, not a banana. None at all if nothing matches.
+ */
+export function cutoutsForStory(slug: string, text: string): Asset[] {
+  const words = ` ${plain(text)} `;
+  const has = (w: string) => (w.length <= 3 ? new RegExp(`\\b${w}s?\\b`).test(words) : words.includes(w));
+  const shared = cutoutsOf("vibe").filter((a) => {
+    const fruit = fruitOf(a);
+    return fruit && (FRUIT_WORDS[fruit] ?? [fruit]).some(has);
+  });
+  return [...cutoutsOf(slug), ...shared];
 }
 
 /** Every topic at once, for the home page. */

@@ -27,7 +27,7 @@ export function Sticker({
       className={`lore-float lore-front group absolute ${display} aspect-square place-items-center ${className}`}
       style={{ rotate: `${rotate}deg` }}
     >
-      <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full drop-shadow-[0_14px_20px_rgba(20,10,5,0.3)] transition-transform duration-500 group-hover:rotate-12" aria-hidden="true">
+      <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full transition-transform duration-500 group-hover:rotate-12" aria-hidden="true">
         <polygon points={points} fill="var(--color-crema)" />
       </svg>
       <span className="relative px-[14%] text-center font-[family-name:var(--font-teka)] text-small uppercase leading-[0.95] text-cherry">

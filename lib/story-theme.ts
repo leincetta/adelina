@@ -38,3 +38,11 @@ export function storyWhen(story: Pick<Story, "date" | "dateLabel">): string {
 export function headerTone(): "light" | "dark" {
   return "dark";
 }
+
+/** The words that say which fruit belongs to a story: its flavors, what's inside, and the flavor notes. */
+export function storyFruitText(story: Pick<Story, "flavors" | "inside">): string {
+  return [
+    ...story.flavors.flatMap((l) => [l.flavor.name, l.flavor.slug, l.note ?? ""]),
+    ...story.inside.map((i) => i.name),
+  ].join(" · ");
+}

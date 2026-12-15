@@ -17,10 +17,21 @@
 //                              .jpg, transparent cut-outs as .webp)
 //   lib/figma-photos.json      the images of each topic (section), in order,
 //                              with their size; the pages lay them out
+//
+// Photos get the Adelina grade on the way in (scripts/image-styles.mjs). The
+// "Handwriting" section is special: each image there is a phone photo of a
+// note, named "<story> · <slot>" (optionally "· red" or "· blue"), and comes
+// out as clean ink on a transparent background, for that story's page.
+//
+// Handwriting can also sit on a photo: in a story's section, put the phone
+// photo of a note on top of a photo and put "hand" in its name ("hand ·
+// circle", "hand · red"). It comes out as ink only and is drawn over that
+// photo on the site, in the same place and size as in Figma.
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import sharp from "sharp";
 import path from "node:path";
+import { GRADE, INKS, grade, ink } from "./image-styles.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 const config = JSON.parse(await readFile(path.join(root, "figma.config.json"), "utf8"));
@@ -160,12 +171,13 @@ if (config.assetsPage) {
   const found = {}; // topic -> [{ ref, name, x, y }]
   for (const section of assets.children.filter((n) => n.type === "SECTION")) {
     const topic = section.name.split(/\s+[—–-]\s+/)[0].trim().toLowerCase();
+    // (The "handwriting" topic is pulled out below: it's notes, not photos.)
     const list = (found[topic] ??= []);
     (function walk(node) {
       const fill = [...(node.fills ?? [])].reverse().find((f) => f.type === "IMAGE" && f.imageRef && f.visible !== false);
       if (fill && node.visible !== false) {
         const box = node.absoluteBoundingBox ?? { x: 0, y: 0, height: 0 };
-        list.push({ ref: fill.imageRef, name: node.name, x: box.x, y: box.y, h: box.height });
+        list.push({ ref: fill.imageRef, name: node.name, x: box.x, y: box.y, w: box.width ?? 0, h: box.height });
         return;
       }
       node.children?.forEach(walk);
@@ -174,14 +186,46 @@ if (config.assetsPage) {
     list.sort((a, b) => (Math.abs(a.y - b.y) < Math.max(40, Math.min(a.h, b.h) / 3) ? a.x - b.x : a.y - b.y));
   }
 
+  // Handwriting over photos: "hand" layers in a story section belong to the photo they overlap most.
+  const overlaysOf = {}; // photo ref -> [{ ref, name, x, y, width }] (0..1 of the photo)
+  const onPhotos = new Set();
+  for (const [topic, list] of Object.entries(found)) {
+    if (topic === "handwriting") continue;
+    const hands = list.filter((i) => /\bhand\b/i.test(i.name));
+    const photos = list.filter((i) => !hands.includes(i));
+    for (const hand of hands) {
+      const area = (p) =>
+        Math.max(0, Math.min(hand.x + hand.w, p.x + p.w) - Math.max(hand.x, p.x)) *
+        Math.max(0, Math.min(hand.y + hand.h, p.y + p.h) - Math.max(hand.y, p.y));
+      const under = photos.reduce((best, p) => (area(p) > (best ? area(best) : 0) ? p : best), undefined);
+      // Not on a photo: it's a loose note for this story, like the ones in the Handwriting section.
+      if (!under) {
+        (found.handwriting ??= []).push({ ...hand, name: `${topic} · ${hand.name.replace(/\bhand\b\s*[·•|]?\s*/i, "") || "note"}` });
+      } else {
+        (overlaysOf[under.ref] ??= []).push({ ref: hand.ref, name: hand.name, x: (hand.x - under.x) / under.w, y: (hand.y - under.y) / under.h, width: hand.w / under.w });
+        onPhotos.add(hand.ref);
+      }
+    }
+    found[topic] = photos;
+  }
+
   const dir = path.join(root, "public/photos");
   await mkdir(dir, { recursive: true });
-  const refs = [...new Set(Object.values(found).flat().map((i) => i.ref))];
+  const refs = [...new Set([...Object.values(found).flat().map((i) => i.ref), ...onPhotos])];
   const info = {}; // ref -> { file, w, h, cutout }
   const infoPath = path.join(dir, "index.json"); // cache, so unchanged images aren't downloaded again
   const cache = existsSync(infoPath) ? JSON.parse(await readFile(infoPath, "utf8")) : {};
   // Cut-outs saved before trimming existed are made again.
-  const missing = refs.filter((ref) => !cache[ref] || !existsSync(path.join(dir, cache[ref].file)) || (cache[ref].cutout && !cache[ref].trimmed));
+  const handwritten = new Set([...(found.handwriting ?? []).map((i) => i.ref), ...onPhotos]);
+  const handNames = [...(found.handwriting ?? []), ...Object.values(overlaysOf).flat()];
+  const inkOf = (ref) => handNames.find((i) => i.ref === ref)?.name.toLowerCase().match(new RegExp(`\\b(${Object.keys(INKS).join("|")})\\b`))?.[1] ?? "brown";
+  const missing = refs.filter(
+    (ref) =>
+      !cache[ref] ||
+      !existsSync(path.join(dir, cache[ref].file)) ||
+      (cache[ref].cutout && !cache[ref].trimmed) ||
+      (handwritten.has(ref) ? cache[ref].ink !== inkOf(ref) || Boolean(cache[ref].framed) !== onPhotos.has(ref) : !cache[ref].cutout && cache[ref].grade !== GRADE),
+  );
   const { meta } = missing.length ? await figma(`/files/${config.fileKey}/images`) : { meta: { images: {} } };
 
   for (const ref of refs) {
@@ -197,6 +241,18 @@ if (config.assetsPage) {
     if (!url) throw new Error(`Figma has no download link for image ${ref}.`);
     // failOn none: phone photos with slightly broken data still come through.
     const original = sharp(Buffer.from(await (await fetch(url)).arrayBuffer()), { failOn: "none" }).rotate();
+    if (handwritten.has(ref)) {
+      // A note: clean ink on transparent, trimmed to the writing.
+      const color = inkOf(ref);
+      const file = `${ref}.webp`;
+      const framed = onPhotos.has(ref);
+      const { width, height } = await (await ink(original, color, { trim: !framed }))
+        .resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true })
+        .webp({ quality: 88, alphaQuality: 95 })
+        .toFile(path.join(dir, file));
+      info[ref] = { file, w: width, h: height, cutout: false, ink: color, ...(framed ? { framed } : {}) };
+      continue;
+    }
     const { hasAlpha } = await original.metadata();
     // A cut-out is an image with real see-through areas, not just an alpha channel.
     const cutout = Boolean(hasAlpha) && (await original.clone().stats()).channels[3]?.min < 200;
@@ -206,14 +262,26 @@ if (config.assetsPage) {
     // draw them all to scale).
     if (cutout) original.trim({ threshold: 1 });
     const resized = original.resize({ width: cutout ? 1200 : 2000, height: cutout ? 1200 : 2000, fit: "inside", withoutEnlargement: true });
-    const out = cutout ? resized.webp({ quality: 85, alphaQuality: 90 }) : resized.flatten({ background: "#f6f0e5" }).jpeg({ quality: 82, mozjpeg: true });
+    const out = cutout
+      ? resized.webp({ quality: 85, alphaQuality: 90 })
+      : (await grade(sharp(await resized.toBuffer()))).jpeg({ quality: 82, mozjpeg: true });
     const { width, height } = await out.toFile(path.join(dir, file));
-    info[ref] = cutout ? { file, w: width, h: height, cutout, trimmed: true, shape: await shapeOf(path.join(dir, file)) } : { file, w: width, h: height, cutout };
+    info[ref] = cutout
+      ? { file, w: width, h: height, cutout, trimmed: true, shape: await shapeOf(path.join(dir, file)) }
+      : { file, w: width, h: height, cutout, grade: GRADE };
   }
   // Images that left every section go away.
   const keep = new Set([...refs.map((r) => info[r].file), "index.json"]);
   for (const name of await readdir(dir)) if (!keep.has(name)) await rm(path.join(dir, name));
   await writeFile(infoPath, JSON.stringify(info, null, 2) + "\n");
+
+  // Handwritten notes, by story: "sala · recipe · red" is the recipe note on the Sala page, in red.
+  const handwriting = {};
+  for (const { ref, name } of found.handwriting ?? []) {
+    const [story, slot = "note"] = name.split(/\s*[·•|]\s*/).map((p) => p.trim().toLowerCase());
+    (handwriting[story] ??= []).push({ src: `/photos/${info[ref].file}`, w: info[ref].w, h: info[ref].h, slot, ink: info[ref].ink });
+  }
+  delete found.handwriting;
 
   const topics = Object.fromEntries(
     Object.entries(found).map(([topic, list]) => [
@@ -224,6 +292,17 @@ if (config.assetsPage) {
         h: info[ref].h,
         cutout: info[ref].cutout,
         ...(info[ref].shape ? { shape: info[ref].shape } : {}),
+        ...(overlaysOf[ref]
+          ? {
+              overlays: overlaysOf[ref].map((o) => ({
+                src: `/photos/${info[o.ref].file}`,
+                x: +o.x.toFixed(4),
+                y: +o.y.toFixed(4),
+                width: +o.width.toFixed(4),
+                aspect: +(info[o.ref].w / info[o.ref].h).toFixed(4),
+              })),
+            }
+          : {}),
         name,
         tags: name.toLowerCase().match(/\b(hero|wide|tall|still|many)\b/g) ?? [],
         // Real-world size of a cut-out, from its name ("Fruit · cherries · 7cm"):
@@ -232,7 +311,7 @@ if (config.assetsPage) {
       })),
     ]),
   );
-  await writeFile(path.join(root, "lib/figma-photos.json"), JSON.stringify({ topics }, null, 2) + "\n");
+  await writeFile(path.join(root, "lib/figma-photos.json"), JSON.stringify({ topics, handwriting }, null, 2) + "\n");
   const count = (cut) => Object.values(topics).flat().filter((a) => a.cutout === cut).length;
-  console.log(`Assets: ${count(false)} photos and ${count(true)} cut-outs in ${Object.keys(topics).length} topics`);
+  console.log(`Assets: ${count(false)} photos and ${count(true)} cut-outs in ${Object.keys(topics).length} topics, ${Object.values(handwriting).flat().length} handwritten notes`);
 }
