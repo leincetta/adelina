@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { Rain } from "@/components/mood/Rain";
 import { StoryScatter } from "@/components/mood/StoryScatter";
@@ -6,10 +7,12 @@ import { cutoutsForStory, cutoutsOf, cutoutWidth, Deck, flavorMedia } from "@/li
 import { gelatoColor } from "@/lib/flavor-tone";
 import { getAllFlavors } from "@/lib/sanity/queries";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Flavors",
   description: "Every gelato and sorbet Adelina has made so far.",
-};
+  path: "/flavors",
+  imageAlt: "Every gelato and sorbet Adelina has made so far",
+});
 
 /**
  * Every flavor so far, as prints scattered on a table like the Stories page:

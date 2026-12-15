@@ -528,7 +528,103 @@
           0.223
         ]
       }
-    ]
+    ],
+    "el-limonero": [],
+    "sala": [
+      {
+        "block": "43725e57-2512-8094-935c-c71f84e05e8a",
+        "edited": "2026-12-15T16:37:00.000Z",
+        "kind": "photo",
+        "src": "/media/sala/c71f84e05e8a.jpg",
+        "w": 1500,
+        "h": 2000,
+        "place": "any"
+      },
+      {
+        "block": "43725e57-2512-803f-95f0-ca41c4bf72bb",
+        "edited": "2026-12-15T16:37:00.000Z",
+        "kind": "photo",
+        "src": "/media/sala/ca41c4bf72bb.jpg",
+        "w": 1500,
+        "h": 2000,
+        "place": "any"
+      },
+      {
+        "block": "43725e57-2512-80d1-b473-cbf4d54e4232",
+        "edited": "2026-12-15T16:37:00.000Z",
+        "kind": "photo",
+        "src": "/media/sala/cbf4d54e4232.jpg",
+        "w": 1500,
+        "h": 2000,
+        "place": "any"
+      },
+      {
+        "block": "43725e57-2512-806d-b2dc-c3a0b24a87e8",
+        "edited": "2026-12-15T16:37:00.000Z",
+        "kind": "photo",
+        "src": "/media/sala/c3a0b24a87e8.jpg",
+        "w": 1125,
+        "h": 2000,
+        "place": "any"
+      },
+      {
+        "block": "43725e57-2512-80b8-adcf-e32426253f01",
+        "edited": "2026-12-15T16:37:00.000Z",
+        "kind": "photo",
+        "src": "/media/sala/e32426253f01.jpg",
+        "w": 1125,
+        "h": 2000,
+        "place": "any"
+      },
+      {
+        "block": "43725e57-2512-80f2-b2cd-e94bf62fbb34",
+        "edited": "2026-12-15T16:37:00.000Z",
+        "kind": "photo",
+        "src": "/media/sala/e94bf62fbb34.jpg",
+        "w": 1125,
+        "h": 2000,
+        "place": "any"
+      },
+      {
+        "block": "43725e57-2512-80dd-9000-d3a65f3c2850",
+        "edited": "2026-12-15T16:38:00.000Z",
+        "kind": "photo",
+        "src": "/media/sala/d3a65f3c2850.jpg",
+        "w": 1500,
+        "h": 2000,
+        "place": "any"
+      },
+      {
+        "block": "43725e57-2512-80e3-9ed7-d2df593ebb8a",
+        "edited": "2026-12-15T16:38:00.000Z",
+        "kind": "photo",
+        "src": "/media/sala/d2df593ebb8a.jpg",
+        "w": 1500,
+        "h": 2000,
+        "place": "any"
+      }
+    ],
+    "adelina-sandwich": [],
+    "gotham-pickleball": [
+      {
+        "block": "3f825e57-2512-8002-8b22-fcb413d71c86",
+        "edited": "2026-10-13T22:11:00.000Z",
+        "kind": "video",
+        "src": "/media/gotham-pickleball/fcb413d71c86.jpg",
+        "video": "/media/gotham-pickleball/fcb413d71c86.mp4",
+        "w": 1280,
+        "h": 2276,
+        "place": 9,
+        "focus": [
+          0.346,
+          0.03
+        ]
+      }
+    ],
+    "creative-cafe": [],
+    "pickle-music-cafe-martini": [],
+    "metro-cheese-club": [],
+    "brooklyn-dop": []
   },
   "flavors": {
     "fig-and-port": {

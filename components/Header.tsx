@@ -13,7 +13,7 @@ const LEFT_LINKS = [
   { href: "/flavors", en: "Flavors" },
 ];
 const RIGHT_LINKS = [
-  { href: "/shop", en: "Shop" },
+  ...(siteConfig.shopOpen ? [{ href: "/shop", en: "Shop" }] : []),
   { href: "/book", en: "Contact" },
 ];
 const ALL_LINKS = [...LEFT_LINKS, ...RIGHT_LINKS];

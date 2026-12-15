@@ -2,9 +2,14 @@ import Script from "next/script";
 
 const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
 
-/** Loaded only in production so local dev and preview traffic don't pollute analytics. */
+/**
+ * Loaded only on the live site (Vercel's production environment), so local
+ * dev and preview deploys don't pollute the numbers. Page views on client-side
+ * navigation are counted by GA4's enhanced measurement (browser history
+ * changes), which is on by default in the GA property.
+ */
 export function GoogleAnalytics() {
-  if (!GA_MEASUREMENT_ID || process.env.NODE_ENV !== "production") return null;
+  if (!GA_MEASUREMENT_ID || process.env.VERCEL_ENV !== "production") return null;
 
   return (
     <>

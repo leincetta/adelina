@@ -41,5 +41,3 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# Sala's photos stay local until Juliana approves and Publish is ticked
-public/media/sala/

@@ -1,4 +1,7 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { pageMetadata } from "@/lib/seo";
+import { siteConfig } from "@/lib/site-config";
 import type { ReactNode } from "react";
 import { Timeline, type TimelineStop } from "@/components/mood/Timeline";
 import { WhereMap } from "@/components/mood/WhereMap";
@@ -8,6 +11,12 @@ import { GelatoIs, type GelatoLine } from "@/components/mood/GelatoIs";
 import { GalleryScene } from "@/components/mood/Scenes";
 import { getAllFlavors, getSiteSettings } from "@/lib/sanity/queries";
 import { allTopics, cutoutsOf, dealByWeight, dealPageMedia, Deck, flavorMedia, pageMediaAt, photosOf } from "@/lib/figma-photos";
+
+export const metadata: Metadata = pageMetadata({
+  description: siteConfig.description,
+  path: "/",
+  imageAlt: `${siteConfig.name}: small-batch gelato, made in Brooklyn`,
+});
 
 /** The rain mixes everything in the Figma Assets page: the "vibe" section first, then every story. */
 const TOPICS = ["vibe", ...allTopics().filter((t) => t !== "vibe" && t !== "pints")];
@@ -289,12 +298,14 @@ export default async function HomePage() {
           >
             Plan your gelato
           </Link>
-          <Link
-            href="/shop"
-            className="border border-tinta bg-surface px-8 py-4 text-small uppercase tracking-[0.02em] transition-colors hover:bg-tinta hover:text-crema"
-          >
-            Get a pint
-          </Link>
+          {siteConfig.shopOpen && (
+            <Link
+              href="/shop"
+              className="border border-tinta bg-surface px-8 py-4 text-small uppercase tracking-[0.02em] transition-colors hover:bg-tinta hover:text-crema"
+            >
+              Get a pint
+            </Link>
+          )}
         </div>
         <p className="mt-8 flex flex-wrap justify-center gap-x-6 text-small uppercase tracking-[0.02em]">
           <Link href="/stories" className="underline underline-offset-4 hover:opacity-60">

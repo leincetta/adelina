@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { BookingForm } from "@/components/BookingForm";
 import { Reveal } from "@/components/Reveal";
@@ -14,11 +15,13 @@ import {
 import { siteConfig } from "@/lib/site-config";
 import { getAllFlavors, getAllStories } from "@/lib/sanity/queries";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Gelato for your event",
   description:
     "Every Adelina story started with someone who had an occasion. Tell me yours, and let’s make the next one together.",
-};
+  path: "/book",
+  imageAlt: "Book Adelina gelato for your event",
+});
 
 const STEPS = [
   {

@@ -1,3 +1,4 @@
+import { siteConfig } from "@/lib/site-config";
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { checkoutSchema } from "@/lib/checkout-schema";
@@ -5,6 +6,7 @@ import { getPintDropById } from "@/lib/shop";
 import { getAllFlavors } from "@/lib/sanity/queries";
 
 export async function POST(request: Request) {
+  if (!siteConfig.shopOpen) return NextResponse.json({ error: "The shop is closed for now." }, { status: 404 });
   const body = await request.json().catch(() => null);
   if (!body) {
     return NextResponse.json({ error: "Invalid request body." }, { status: 400 });

@@ -9,4 +9,10 @@ export const siteConfig = {
   email: "hello@adelinanyc.com",
   instagram: "https://www.instagram.com/adelina.nyc",
   instagramHandle: "@adelina.nyc",
+  /**
+   * The pint shop. Off until Stripe's live keys and the order emails are set
+   * on Vercel: then the Shop link, "Get a pint", the pint banner, /shop and
+   * checkout all come back by turning this on.
+   */
+  shopOpen: false,
 } as const;

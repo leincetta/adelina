@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { MediaFrame } from "./MediaFrame";
 import { useCart } from "./CartContext";
 import { gelatoColor } from "@/lib/flavor-tone";
+import { ecommerce, track } from "@/lib/analytics";
 
 function intersectWindows(windowLists: string[][]): string[] {
   if (windowLists.length === 0) return [];
@@ -54,6 +55,10 @@ export function CartPanel() {
         return;
       }
 
+      track(
+        "begin_checkout",
+        ecommerce(items.map((i) => ({ item_id: i.pintDropId, item_name: i.flavorName, price: i.price, quantity: i.quantity })))
+      );
       window.location.href = json.url;
     } catch {
       setError("Something went wrong. Please try again.");

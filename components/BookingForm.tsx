@@ -6,6 +6,7 @@ import { MediaFrame } from "@/components/MediaFrame";
 import { siteConfig } from "@/lib/site-config";
 import { gelatoColor } from "@/lib/flavor-tone";
 import type { Flavor } from "@/lib/types";
+import { track } from "@/lib/analytics";
 
 type Status = "idle" | "submitting" | "success" | "error";
 
@@ -68,6 +69,7 @@ export function BookingForm({ flavors, initialFlavors = [] }: BookingFormProps) 
         return;
       }
 
+      track("generate_lead", { form: "booking", flavors: selectedFlavors.length });
       setStatus("success");
     } catch {
       setErrorMessage("Something went wrong. Please try again.");

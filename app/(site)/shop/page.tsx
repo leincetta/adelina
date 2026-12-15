@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { pageMetadata } from "@/lib/seo";
 import { getActivePintDrops } from "@/lib/shop";
 import { getAllFlavors } from "@/lib/sanity/queries";
 import { Reveal } from "@/components/Reveal";
@@ -10,10 +12,12 @@ import { Rain } from "@/components/mood/Rain";
 import { cutoutsForStory, cutoutsOf, cutoutWidth, Deck, fruitOf, photosOf } from "@/lib/figma-photos";
 import { siteConfig } from "@/lib/site-config";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Shop",
   description: "Pints from the latest Adelina batch — available while they last.",
-};
+  path: "/shop",
+  imageAlt: "Adelina pints, from the latest batch",
+});
 
 // Live inventory lives in Notion and can change any time a pint sells — never cache this page.
 export const dynamic = "force-dynamic";
@@ -26,6 +30,7 @@ export const dynamic = "force-dynamic";
  * (never over a button), and a light rain of photos closes the page.
  */
 export default async function ShopPage() {
+  if (!siteConfig.shopOpen) notFound();
   const [drops, flavors] = await Promise.all([getActivePintDrops(), getAllFlavors()]);
   // Pint photos from the "pints" section in Figma, matched by flavor name in the layer name.
   const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
