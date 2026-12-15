@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { getActivePintDrops } from "@/lib/shop";
 import { getAllFlavors } from "@/lib/sanity/queries";
 import { Reveal } from "@/components/Reveal";
 import { PintDropCard } from "@/components/PintDropCard";
 import { CartProvider } from "@/components/CartContext";
 import { CartPanel } from "@/components/CartPanel";
+import { MoodBoard } from "@/components/mood/MoodBoard";
+import { photoStrip } from "@/lib/mood";
+import { figmaPhoto } from "@/lib/figma-photos";
 
 export const metadata: Metadata = {
   title: "Shop",
@@ -14,47 +18,69 @@ export const metadata: Metadata = {
 // Live inventory lives in Notion and can change any time a pint sells — never cache this page.
 export const dynamic = "force-dynamic";
 
+/**
+ * The shop works like a shop: what's left and an "Add to cart" button are
+ * visible without scrolling. The mood board photos come after.
+ */
 export default async function ShopPage() {
   const [drops, flavors] = await Promise.all([getActivePintDrops(), getAllFlavors()]);
+  const pintsLeft = drops.reduce((sum, d) => sum + d.quantityAvailable, 0);
+  const headline =
+    pintsLeft === 0 ? "The freezer is empty." : pintsLeft === 1 ? "Last pint." : `${pintsLeft} pints left.`;
 
   return (
     <CartProvider>
-      <div className="pt-32 pb-28 px-5 sm:px-8">
-        <div className="mx-auto max-w-5xl">
-          <Reveal>
-            <p className="text-xs uppercase tracking-[0.35em] text-bone-dim">Shop</p>
-            <h1 className="mt-3 text-5xl sm:text-6xl uppercase leading-none text-balance">
-              This batch, while it lasts.
-            </h1>
-            <p className="mt-6 max-w-xl text-bone-dim">
-              Whatever&apos;s in the case right now. Add a few flavors to your cart, then
-              pick a window we offer for pickup.
-            </p>
-          </Reveal>
+      <div className="overflow-x-clip pb-32">
+        <section className="grid gap-10 px-5 pt-28 sm:px-8 md:min-h-svh md:grid-cols-12 md:items-center md:gap-6 md:pt-32 md:pb-12">
+          <div className="md:col-span-5">
+            <p className="text-small uppercase tracking-[0.02em] text-content-dim">Shop</p>
+            <h1 className="mt-3 max-w-[10ch] text-balance text-display leading-[0.86]">{headline}</h1>
+            {pintsLeft > 0 ? (
+              <>
+                <p className="mt-6 max-w-[32ch] text-body">
+                  This batch, while it lasts. Add your pints, pick a pickup window, pay. That&apos;s it.
+                </p>
+                <ol className="mt-8 hidden space-y-2 text-small md:block uppercase tracking-[0.02em] text-content-dim">
+                  <li>1 · Add to cart</li>
+                  <li>2 · Pick a pickup window in Brooklyn</li>
+                  <li>3 · Pay and pick up</li>
+                </ol>
+              </>
+            ) : (
+              <>
+                <p className="mt-6 max-w-[32ch] text-body">
+                  Pints come out in small batches and go fast. Pint Club members hear about the next one a day early.
+                </p>
+                <Link
+                  href="/join"
+                  className="mt-8 inline-block bg-tinta px-8 py-4 text-small uppercase tracking-[0.02em] text-crema transition-colors hover:bg-cherry"
+                >
+                  Join the Pint Club
+                </Link>
+              </>
+            )}
+          </div>
 
-          {drops.length === 0 ? (
-            <Reveal delay={150} className="mt-20 text-bone-dim">
-              <p>
-                Nothing in the case right now — check back soon, or{" "}
-                <a href="/join" className="underline underline-offset-4 hover:text-bone">
-                  join the Pint Club
-                </a>{" "}
-                to hear about the next drop first.
-              </p>
-            </Reveal>
-          ) : (
-            <div className="mt-16 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-14">
+          {drops.length > 0 && (
+            <div id="pints" className="grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 md:col-span-7">
               {drops.map((drop, i) => {
                 const flavor = flavors.find((f) => f.name === drop.flavorName);
                 return (
                   <Reveal key={drop.notionPageId} delay={i * 80}>
-                    <PintDropCard drop={drop} flavor={flavor} />
+                    <PintDropCard drop={drop} flavor={flavor} imageUrl={flavor?.heroImageUrl ?? figmaPhoto(`shop / Pints / ${drop.flavorName} pint`)} />
                   </Reveal>
                 );
               })}
             </div>
           )}
-        </div>
+        </section>
+
+        <MoodBoard
+          scope="shop / Below"
+          className="mt-24 md:mt-32"
+          // No falling fruit here: it would drift up over the pints and the cart button.
+          board={{ ...photoStrip(["A pint, lid off", "Packing the pints", "Pickup, Brooklyn"], [], true), things: [] }}
+        />
       </div>
 
       <CartPanel />

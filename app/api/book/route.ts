@@ -44,7 +44,7 @@ export async function POST(request: Request) {
     `Custom flavor request: ${data.customFlavorRequest || "—"}`,
     `Dietary restrictions: ${data.dietaryRestrictions || "—"}`,
     "",
-    "Additional notes:",
+    "The occasion:",
     data.notes || "—",
   ];
 
@@ -53,7 +53,7 @@ export async function POST(request: Request) {
       from: BOOKING_FROM_EMAIL || "Adelina Bookings <onboarding@resend.dev>",
       to: BOOKING_NOTIFICATION_EMAIL,
       replyTo: data.email,
-      subject: `Booking inquiry — ${data.name} — ${data.eventDate}`,
+      subject: `Gelato for your event — ${data.name} — ${data.eventDate}`,
       text: lines.join("\n"),
     });
 

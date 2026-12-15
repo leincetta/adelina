@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
-import { Archivo } from "next/font/google";
+import localFont from "next/font/local";
 import { siteConfig } from "@/lib/site-config";
 import "./globals.css";
 
-const archivo = Archivo({
-  variable: "--font-archivo",
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
+// KH Teka (Medium, licensed) is the house typeface for everything:
+// body, labels and the big uppercase headlines.
+const teka = localFont({
+  src: "./fonts/KHTeka-Medium.woff2",
+  variable: "--font-teka",
+  weight: "500",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -37,8 +40,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${archivo.variable} h-full`}>
-      <body className="min-h-full bg-ink text-bone antialiased">
+    <html lang="en" className={`${teka.variable} h-full`}>
+      <body className="min-h-full bg-surface text-content antialiased">
         {children}
       </body>
     </html>

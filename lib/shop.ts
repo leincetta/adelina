@@ -116,7 +116,7 @@ interface OrderRecord {
   customerName: string;
   customerEmail: string;
   customerPhone?: string;
-  /** e.g. "Zabaione ×2, Fig & Port ×1" — one order can span several flavors. */
+  /** e.g. "Sambayón ×2, Fig & Port ×1" — one order can span several flavors. */
   itemsSummary: string;
   totalQuantity: number;
   amountPaid: number;

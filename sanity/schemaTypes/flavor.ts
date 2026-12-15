@@ -51,7 +51,7 @@ export const flavor = defineType({
     defineField({
       name: "finishingTouch",
       title: "Finishing touch",
-      description: "E.g. \"Amarena cherry on zabaione\" or \"Sea salt on chocolate.\"",
+      description: "E.g. \"Amarena cherry on sambayón\" or \"Sea salt on chocolate.\"",
       type: "string",
       validation: (rule) => rule.required(),
     }),

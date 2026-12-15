@@ -9,7 +9,9 @@ import {
   getAllFlavors,
   getAllFlavorSlugs,
   getFlavorBySlug,
+  getStoriesForFlavor,
 } from "@/lib/sanity/queries";
+import { storyThemeStyle, storyWhen } from "@/lib/story-theme";
 
 interface FlavorPageProps {
   params: Promise<{ slug: string }>;
@@ -40,9 +42,10 @@ export async function generateMetadata({
 
 export default async function FlavorDetailPage({ params }: FlavorPageProps) {
   const { slug } = await params;
-  const [flavor, allFlavors] = await Promise.all([
+  const [flavor, allFlavors, stories] = await Promise.all([
     getFlavorBySlug(slug),
     getAllFlavors(),
+    getStoriesForFlavor(slug),
   ]);
 
   if (!flavor) notFound();
@@ -65,39 +68,39 @@ export default async function FlavorDetailPage({ params }: FlavorPageProps) {
         <div className="flex flex-col justify-center px-5 sm:px-8 lg:px-16 py-16">
           <Reveal>
             <Link
-              href="/flavors"
-              className="text-xs uppercase tracking-[0.25em] text-bone-dim hover:text-bone transition-colors"
+              href="/story#what-i-make"
+              className="text-small uppercase tracking-[0.02em] text-content-dim hover:text-content transition-colors"
             >
-              &larr; All flavors
+              &larr; Everything I make
             </Link>
 
-            <p className="mt-8 text-xs uppercase tracking-[0.35em] text-bone-dim">
+            <p className="mt-8 text-small uppercase tracking-[0.02em] text-content-dim">
               {flavor.category === "classic" ? "Classic" : "Experimental"}
             </p>
-            <h1 className="mt-3 text-5xl sm:text-6xl uppercase leading-[0.95] text-balance">
+            <h1 className="mt-3 text-display leading-[0.95] text-balance">
               {flavor.name}
             </h1>
 
-            <p className="mt-6 text-lg text-bone-dim max-w-md">
+            <p className="mt-6 text-body text-content-dim max-w-md">
               {flavor.shortDescription}
             </p>
 
-            <div className="mt-8 inline-flex items-center gap-3 border border-bone/20 px-5 py-3">
-              <span className="text-[10px] uppercase tracking-[0.25em] text-bone-dim">
+            <div className="mt-8 inline-flex items-center gap-3 border border-content/20 px-5 py-3">
+              <span className="text-small uppercase tracking-[0.02em] text-content-dim">
                 Finishing touch
               </span>
-              <span className="text-sm">{flavor.finishingTouch}</span>
+              <span className="text-small">{flavor.finishingTouch}</span>
             </div>
 
-            <p className="mt-10 max-w-md leading-relaxed text-bone-dim whitespace-pre-line">
+            <p className="mt-10 max-w-md leading-relaxed text-content-dim whitespace-pre-line">
               {flavor.longDescription}
             </p>
 
             <Link
-              href="/book"
-              className="mt-10 inline-block text-xs uppercase tracking-[0.25em] bg-bone text-ink px-7 py-4 hover:bg-cherry hover:text-bone transition-colors"
+              href={`/book?${new URLSearchParams({ flavor: flavor.name }).toString()}`}
+              className="mt-10 inline-block text-small uppercase tracking-[0.02em] bg-content text-surface px-7 py-4 hover:bg-cherry hover:text-bone transition-colors"
             >
-              Book Adelina for your event
+              Plan your gelato
             </Link>
           </Reveal>
         </div>
@@ -105,7 +108,7 @@ export default async function FlavorDetailPage({ params }: FlavorPageProps) {
 
       {flavor.galleryImageUrls && flavor.galleryImageUrls.length > 0 && (
         <section className="px-5 sm:px-8 py-20">
-          <div className="mx-auto max-w-7xl grid grid-cols-2 md:grid-cols-3 gap-4">
+          <div className="w-full grid grid-cols-2 md:grid-cols-3 gap-4">
             {flavor.galleryImageUrls.map((url, i) => (
               <MediaFrame
                 key={url}
@@ -119,10 +122,48 @@ export default async function FlavorDetailPage({ params }: FlavorPageProps) {
         </section>
       )}
 
+      {stories.length > 0 && (
+        <section className="px-5 sm:px-8 py-20">
+          <div className="w-full">
+            <Reveal>
+              <p className="text-small uppercase tracking-[0.02em] text-content-dim border-b border-content/10 pb-4">
+                The stories it lived in
+              </p>
+            </Reveal>
+            <div className="mt-10 grid gap-6 md:grid-cols-2">
+              {stories.map(({ story, note }, i) => (
+                <Reveal key={story._id} delay={i * 80}>
+                  <Link
+                    href={`/stories/${story.slug}`}
+                    className="story group flex h-full flex-col justify-between gap-10 p-8 transition-transform duration-500 ease-out hover:-translate-y-1"
+                    style={storyThemeStyle(story.theme)}
+                  >
+                    <p className="text-small uppercase tracking-[0.02em] s-muted">
+                      {storyWhen(story)}
+                    </p>
+                    <div>
+                      <p className="s-display leading-[0.9] text-display text-balance">
+                        {story.title}
+                      </p>
+                      {note && (
+                        <p className="mt-5 text-small leading-relaxed">
+                          <span className="text-small uppercase tracking-[0.02em] mr-2">This time</span>
+                          {note}
+                        </p>
+                      )}
+                    </div>
+                  </Link>
+                </Reveal>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       {more.length > 0 && (
-        <section className="px-5 sm:px-8 py-20 bg-ink-soft">
-          <div className="mx-auto max-w-7xl">
-            <p className="text-xs uppercase tracking-[0.35em] text-bone-dim">
+        <section className="px-5 sm:px-8 py-20 bg-surface-soft">
+          <div className="w-full">
+            <p className="text-small uppercase tracking-[0.02em] text-content-dim">
               More flavors
             </p>
             <div className="mt-10 grid grid-cols-2 gap-x-6 gap-y-12 lg:grid-cols-4">

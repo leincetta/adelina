@@ -1,150 +1,94 @@
 import Link from "next/link";
-import { MediaFrame } from "@/components/MediaFrame";
-import { FlavorCard } from "@/components/FlavorCard";
-import { Reveal } from "@/components/Reveal";
-import { getFeaturedFlavors, getSiteSettings } from "@/lib/sanity/queries";
+import { Rain } from "@/components/mood/Rain";
+import { Sticker } from "@/components/lore/Sticker";
+import { getSiteSettings } from "@/lib/sanity/queries";
+
+/**
+ * The home page is the manifesto. No stories, no path to follow: one long
+ * rain of photos, fruit, polaroids and scoops, and a few lines that hold
+ * still while it all falls past. Visit only this page and you should still
+ * know what Adelina feels like.
+ */
+
+const LABELS = [
+  "Two spoons, one cup",
+  "Someone mid-laugh",
+  "A cone, melting",
+  "Hands passing a pint",
+  "A stoop at dusk",
+  "A kid with a scoop",
+  "A long table",
+  "The first bite",
+  "Pints on ice",
+  "A toast",
+  "The lemon tree",
+  "Sticky fingers",
+  "Strangers, talking",
+  "The last spoonful",
+];
+
+const CAPTIONS = [
+  "Friendsgiving, 5th floor",
+  "Juliana's table",
+  "Behind the stand",
+  "Ridgewood, Aug 15",
+  "Pride, a toast",
+  "Grandpa's tree",
+  "Your table?",
+];
+
+const LINE = "max-w-[14ch] text-balance text-display leading-[0.86]";
 
 export default async function HomePage() {
-  const [story, featuredFlavors] = await Promise.all([
-    getSiteSettings(),
-    getFeaturedFlavors(),
-  ]);
+  const settings = await getSiteSettings();
 
   return (
-    <>
-      {/* Hero */}
-      <section className="relative h-[100svh] min-h-[640px] w-full overflow-hidden">
-        <MediaFrame
-          src={story.heroImageUrl}
-          videoSrc={story.heroVideoUrl}
-          alt="Adelina gelato, Brooklyn"
-          tone="cherry"
-          label="Hero — night-flash photo of gelato being spooned and shared"
-          priority
-          className="absolute inset-0"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/10 to-ink/40" />
+    <div className="overflow-x-clip">
+      <div className="relative">
+        <Rain scope="home" seed={7} rows={3} labels={LABELS} captions={CAPTIONS}>
+          <h1 className={LINE}>{settings.homepageTagline}</h1>
+          {settings.homepageSubline && <p className="mx-auto mt-6 max-w-[30ch] text-body">{settings.homepageSubline}</p>}
+        </Rain>
+        <Sticker href="/book" label="Gelato for your event" rotate={12} className="right-[5%] top-[60svh] z-40 w-[8rem] md:top-[30svh] md:w-[10rem]" />
+      </div>
 
-        <div className="relative h-full flex flex-col justify-end px-5 sm:px-8 pb-16 sm:pb-24 max-w-7xl mx-auto">
-          <p className="text-xs uppercase tracking-[0.4em] text-bone-dim animate-fade-in">
-            Small-batch gelato — Brooklyn
-          </p>
-          <h1 className="mt-5 max-w-4xl text-balance font-medium uppercase leading-[0.95] text-[13vw] sm:text-6xl md:text-7xl lg:text-8xl animate-fade-up">
-            {story.homepageTagline}
-          </h1>
-          {story.homepageSubline && (
-            <p
-              className="mt-6 max-w-md text-base sm:text-lg text-bone-dim animate-fade-up"
-              style={{ animationDelay: "150ms" }}
-            >
-              {story.homepageSubline}
-            </p>
-          )}
+      <Rain scope="home" seed={21} labels={LABELS} captions={CAPTIONS}>
+        <h2 className={LINE}>A scoop takes you back to being a kid.</h2>
+      </Rain>
 
-          <div
-            className="mt-10 flex flex-wrap items-center gap-4 animate-fade-up"
-            style={{ animationDelay: "300ms" }}
-          >
-            <Link
-              href="/book"
-              className="text-xs uppercase tracking-[0.25em] bg-bone text-ink px-7 py-4 hover:bg-cherry hover:text-bone transition-colors"
-            >
-              Book an Event
-            </Link>
-            <Link
-              href="/flavors"
-              className="text-xs uppercase tracking-[0.25em] border border-bone/40 px-7 py-4 hover:border-bone transition-colors"
-            >
-              See the flavors
-            </Link>
-          </div>
-        </div>
-      </section>
+      <Rain scope="home" seed={42} labels={LABELS} captions={CAPTIONS}>
+        <h2 className={LINE}>It melts, so you share it now.</h2>
+      </Rain>
 
-      {/* Story teaser */}
-      <section className="relative py-24 sm:py-32 px-5 sm:px-8">
-        <div className="mx-auto max-w-7xl grid gap-12 lg:grid-cols-2 lg:gap-20 items-center">
-          <Reveal>
-            <MediaFrame
-              src={story.storyImageUrl}
-              alt={story.chefName}
-              tone="fig"
-              label="Chef Leandro Incetta at work"
-              className="aspect-[4/5] w-full"
-            />
-          </Reveal>
-          <Reveal delay={150}>
-            <p className="text-xs uppercase tracking-[0.35em] text-bone-dim">
-              The story
-            </p>
-            <p className="mt-6 text-2xl sm:text-3xl md:text-4xl leading-tight text-balance">
-              {story.storyIntro ?? story.storyBody[0]}
-            </p>
-            <Link
-              href="/story"
-              className="mt-8 inline-block text-xs uppercase tracking-[0.25em] border-b border-bone/40 pb-1 hover:border-bone transition-colors"
-            >
-              Read the full story
-            </Link>
-          </Reveal>
-        </div>
-      </section>
+      <Rain scope="home" seed={99} labels={LABELS} captions={CAPTIONS}>
+        <h2 className={LINE}>Strangers at one table. A spoon each.</h2>
+      </Rain>
 
-      {/* Flavor teaser */}
-      <section className="relative py-24 sm:py-32 px-5 sm:px-8 bg-ink-soft">
-        <div className="mx-auto max-w-7xl">
-          <Reveal className="flex items-end justify-between gap-6 flex-wrap">
-            <div>
-              <p className="text-xs uppercase tracking-[0.35em] text-bone-dim">
-                Currently scooping
-              </p>
-              <h2 className="mt-3 text-4xl sm:text-5xl uppercase leading-none">
-                Flavors
-              </h2>
-            </div>
-            <Link
-              href="/flavors"
-              className="text-xs uppercase tracking-[0.25em] border-b border-bone/40 pb-1 hover:border-bone transition-colors"
-            >
-              View all
-            </Link>
-          </Reveal>
+      <Rain scope="home" seed={137} rows={3} labels={LABELS} captions={CAPTIONS}>
+        <h2 className={LINE}>Made in small batches, for people, not shelves.</h2>
+      </Rain>
 
-          <div className="mt-14 grid grid-cols-2 gap-x-6 gap-y-12 lg:grid-cols-4">
-            {featuredFlavors.map((flavor, i) => (
-              <Reveal key={flavor._id} delay={i * 80}>
-                <FlavorCard flavor={flavor} />
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* CTA */}
-      <section className="relative py-28 sm:py-40 px-5 sm:px-8 overflow-hidden">
-        <MediaFrame
-          alt=""
-          tone="caramel"
-          label="Night-flash photo of a party sharing gelato"
-          className="absolute inset-0"
-        />
-        <div className="absolute inset-0 bg-ink/70" />
-        <Reveal className="relative mx-auto max-w-3xl text-center">
-          <h2 className="text-balance text-4xl sm:text-5xl md:text-6xl uppercase leading-[1.05]">
-            {story.ctaHeading}
-          </h2>
-          <p className="mt-6 text-bone-dim max-w-xl mx-auto">
-            Private dinners, parties, weddings, brand moments — Adelina travels.
-            Tell us the date and the crowd, and we&apos;ll build the flavor list.
-          </p>
+      <Rain scope="home" seed={256} rows={3} labels={LABELS} captions={CAPTIONS}>
+        <h2 className={LINE}>The next scoop could be yours.</h2>
+        <div className="mt-10 flex flex-wrap justify-center gap-4">
           <Link
             href="/book"
-            className="mt-10 inline-block text-xs uppercase tracking-[0.25em] bg-bone text-ink px-8 py-4 hover:bg-cherry hover:text-bone transition-colors"
+            className="bg-tinta px-8 py-4 text-small uppercase tracking-[0.02em] text-crema transition-colors hover:bg-cherry"
           >
-            Book an Event
+            Plan your gelato
           </Link>
-        </Reveal>
-      </section>
-    </>
+          <Link
+            href="/shop"
+            className="border border-tinta bg-surface px-8 py-4 text-small uppercase tracking-[0.02em] transition-colors hover:bg-tinta hover:text-crema"
+          >
+            Get a pint
+          </Link>
+        </div>
+        <Link href="/stories" className="mt-8 inline-block text-small uppercase tracking-[0.02em] underline underline-offset-4 hover:text-cherry">
+          Or read the stories &rarr;
+        </Link>
+      </Rain>
+
+    </div>
   );
 }

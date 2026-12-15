@@ -1,6 +1,6 @@
 import type { StructureResolver } from "sanity/structure";
 
-/** Pins Site Settings & Story as a singleton and lists flavors below it. */
+/** Pins Site Settings & Story as a singleton, then stories and flavors. */
 export const structure: StructureResolver = (S) =>
   S.list()
     .title("Adelina")
@@ -14,5 +14,6 @@ export const structure: StructureResolver = (S) =>
             .documentId("siteSettings")
         ),
       S.divider(),
+      S.documentTypeListItem("story").title("Stories"),
       S.documentTypeListItem("flavor").title("Flavors"),
     ]);

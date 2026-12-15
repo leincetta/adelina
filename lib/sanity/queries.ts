@@ -2,8 +2,8 @@ import type { Image } from "sanity";
 import { sanityClient } from "./client";
 import { urlForImage } from "./image";
 import { blocksToParagraphs } from "./portable-text";
-import { placeholderFlavors, placeholderStory } from "../placeholder-data";
-import type { Flavor, StorySettings } from "../types";
+import { placeholderFlavors, placeholderStories, placeholderStory } from "../placeholder-data";
+import type { Flavor, Story, StoryTheme, StorySettings } from "../types";
 
 interface RawFlavor {
   _id: string;
@@ -70,11 +70,24 @@ export async function getAllFlavors(): Promise<Flavor[]> {
       `*[_type == "flavor"] | order(order asc, name asc) { ${FLAVOR_FIELDS} }`
     );
     if (!raw?.length) return placeholderFlavors;
-    return raw.map(toFlavor);
+    return withStoryFlavors(raw.map(toFlavor));
   } catch (error) {
     console.error("Sanity: failed to fetch flavors, using placeholder content.", error);
     return placeholderFlavors;
   }
+}
+
+/**
+ * Flavors that placeholder stories link to but that don't exist in Sanity yet
+ * (e.g. a brand-new story's sorbet). Appended so the gallery and story links
+ * work before the flavor is created in Studio; dropped once it exists there.
+ */
+function withStoryFlavors(flavors: Flavor[]): Flavor[] {
+  const linked = new Set(placeholderStories.flatMap((s) => s.flavors.map((f) => f.slug)));
+  const missing = placeholderFlavors.filter(
+    (f) => linked.has(f.slug) && !flavors.some((existing) => existing.slug === f.slug)
+  );
+  return [...flavors, ...missing];
 }
 
 export async function getFeaturedFlavors(): Promise<Flavor[]> {
@@ -188,4 +201,153 @@ export async function getPublicDeliveryFee(): Promise<number> {
     console.error("Sanity: failed to fetch delivery fee.", error);
     return 0;
   }
+}
+
+// ---------------------------------------------------------------------------
+// Stories
+// ---------------------------------------------------------------------------
+
+interface RawStory {
+  _id: string;
+  title: string;
+  slug: string;
+  date: string;
+  dateLabel?: string;
+  place?: string;
+  dek: string;
+  people?: { name: string; role?: string }[];
+  heroImage?: Image;
+  chapters?: { label?: string; heading?: string; body: string; image?: Image; imageCaption?: string }[];
+  pullQuote?: string;
+  punctum?: string;
+  punctumEs?: string;
+  inside?: { name: string; detail?: string }[];
+  flavors?: { note?: string; flavor?: RawFlavor | null }[];
+  tasteHeading?: string;
+  tasteBody?: string;
+  theme?: Partial<StoryTheme>;
+}
+
+const DEFAULT_THEME: StoryTheme = {
+  background: "#f6f0e5",
+  foreground: "#241b14",
+  accent: "#ee422a",
+  display: "mint",
+  motif: "title",
+};
+
+const STORY_FIELDS = `
+  _id,
+  title,
+  "slug": slug.current,
+  date,
+  dateLabel,
+  place,
+  dek,
+  people[]{ name, role },
+  heroImage,
+  chapters[]{ label, heading, body, image, imageCaption },
+  pullQuote,
+  punctum,
+  punctumEs,
+  inside[]{ name, detail },
+  flavors[]{ note, "flavor": flavor->{ ${FLAVOR_FIELDS} } },
+  tasteHeading,
+  tasteBody,
+  theme
+`;
+
+function toStory(raw: RawStory): Story {
+  return {
+    _id: raw._id,
+    title: raw.title,
+    slug: raw.slug,
+    date: raw.date,
+    dateLabel: raw.dateLabel,
+    place: raw.place,
+    dek: raw.dek,
+    people: raw.people ?? [],
+    heroImageUrl: urlForImage(raw.heroImage)?.width(2200).url(),
+    chapters: (raw.chapters ?? []).map((c) => ({
+      label: c.label,
+      heading: c.heading,
+      body: c.body,
+      imageUrl: urlForImage(c.image)?.width(1600).url(),
+      imageCaption: c.imageCaption,
+    })),
+    pullQuote: raw.pullQuote,
+    punctum: raw.punctum,
+    punctumEs: raw.punctumEs,
+    inside: raw.inside ?? [],
+    flavors: (raw.flavors ?? [])
+      .filter((link): link is { note?: string; flavor: RawFlavor } => Boolean(link.flavor))
+      .map((link) => ({ flavor: toFlavor(link.flavor), note: link.note })),
+    tasteHeading: raw.tasteHeading,
+    tasteBody: raw.tasteBody,
+    theme: { ...DEFAULT_THEME, ...stripEmpty(raw.theme) },
+  };
+}
+
+function stripEmpty<T extends object>(obj?: T): Partial<T> {
+  if (!obj) return {};
+  return Object.fromEntries(
+    Object.entries(obj).filter(([, value]) => value !== undefined && value !== null && value !== "")
+  ) as Partial<T>;
+}
+
+/** Placeholder stories link flavors by slug; resolve them against the real flavor list. */
+async function resolvePlaceholderStories(): Promise<Story[]> {
+  const flavors = await getAllFlavors();
+  // Newest first, matching the order(date desc) used for Sanity stories.
+  return [...placeholderStories]
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .map((story) => ({
+      ...story,
+      flavors: story.flavors.flatMap(({ slug, note }) => {
+        const flavor = flavors.find((f) => f.slug === slug);
+        return flavor ? [{ flavor, note }] : [];
+      }),
+    }));
+}
+
+export async function getAllStories(): Promise<Story[]> {
+  if (!sanityClient) return resolvePlaceholderStories();
+  try {
+    const raw = await sanityClient.fetch<RawStory[]>(
+      `*[_type == "story" && defined(slug.current)] | order(date desc) { ${STORY_FIELDS} }`
+    );
+    if (!raw?.length) return resolvePlaceholderStories();
+    return raw.map(toStory);
+  } catch (error) {
+    console.error("Sanity: failed to fetch stories, using placeholder content.", error);
+    return resolvePlaceholderStories();
+  }
+}
+
+export async function getStoryBySlug(slug: string): Promise<Story | null> {
+  const stories = await getAllStories();
+  return stories.find((s) => s.slug === slug) ?? null;
+}
+
+/** Every story a flavor has lived in, newest first, with that story's note on the flavor. */
+export async function getStoriesForFlavor(
+  flavorSlug: string
+): Promise<{ story: Story; note?: string }[]> {
+  const stories = await getAllStories();
+  return stories.flatMap((story) => {
+    const link = story.flavors.find((l) => l.flavor.slug === flavorSlug);
+    return link ? [{ story, note: link.note }] : [];
+  });
+}
+
+/** How many stories each flavor appears in, keyed by flavor slug. */
+export async function getStoryCountsByFlavor(): Promise<Record<string, number>> {
+  const stories = await getAllStories();
+  const counts: Record<string, number> = {};
+  for (const story of stories) {
+    for (const { flavor } of story.flavors) {
+      counts[flavor.slug] = (counts[flavor.slug] ?? 0) + 1;
+    }
+  }
+  return counts;
 }

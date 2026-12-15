@@ -66,7 +66,7 @@ export function CartPanel() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="fixed bottom-6 right-5 z-50 text-xs uppercase tracking-[0.25em] bg-bone text-ink px-6 py-4 shadow-lg hover:bg-cherry hover:text-bone transition-colors"
+        className="fixed bottom-6 right-5 z-50 text-small uppercase tracking-[0.02em] bg-content text-surface px-6 py-4 shadow-lg hover:bg-cherry hover:text-bone transition-colors"
       >
         Cart ({totalCount})
       </button>
@@ -80,29 +80,29 @@ export function CartPanel() {
           type="button"
           aria-label="Close cart"
           onClick={() => setOpen(false)}
-          className="absolute inset-0 bg-ink/80"
+          className="absolute inset-0 bg-surface/80"
         />
 
         <div
-          className={`absolute inset-y-0 right-0 w-full max-w-sm bg-ink border-l border-bone/10 overflow-y-auto transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+          className={`absolute inset-y-0 right-0 w-full max-w-sm bg-surface border-l border-content/10 overflow-y-auto transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
             open ? "translate-x-0" : "translate-x-full"
           }`}
         >
           <div className="p-6">
             <div className="flex items-center justify-between">
-              <p className="text-xs uppercase tracking-[0.35em] text-bone-dim">Your cart</p>
+              <p className="text-small uppercase tracking-[0.02em] text-content-dim">Your cart</p>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Close cart"
-                className="text-bone-dim hover:text-bone text-xl leading-none"
+                className="text-content-dim hover:text-content text-body leading-none"
               >
                 &times;
               </button>
             </div>
 
             {items.length === 0 ? (
-              <p className="mt-8 text-sm text-bone-dim">Nothing in your cart yet.</p>
+              <p className="mt-8 text-small text-content-dim">Nothing in your cart yet.</p>
             ) : (
               <>
                 <div className="mt-6 space-y-5">
@@ -116,10 +116,10 @@ export function CartPanel() {
                         sizes="64px"
                       />
                       <div className="flex-1 min-w-0">
-                        <p className="text-xs uppercase tracking-[0.1em] text-bone truncate">
+                        <p className="text-small uppercase tracking-[0.02em] text-content truncate">
                           {item.flavorName}
                         </p>
-                        <p className="mt-1 text-xs text-bone-dim">${item.price.toFixed(2)} each</p>
+                        <p className="mt-1 text-small uppercase text-content-dim">${item.price.toFixed(2)} each</p>
                         <div className="mt-2 flex items-center gap-3">
                           <input
                             type="number"
@@ -129,12 +129,12 @@ export function CartPanel() {
                             onChange={(e) =>
                               updateQuantity(item.pintDropId, Number(e.target.value) || 1)
                             }
-                            className="w-14 bg-transparent border-b border-bone/25 py-1 text-sm text-bone focus:outline-none focus:border-bone [color-scheme:dark]"
+                            className="w-14 bg-transparent border-b border-content/25 py-1 text-small text-content focus:outline-none focus:border-content [color-scheme:light]"
                           />
                           <button
                             type="button"
                             onClick={() => removeItem(item.pintDropId)}
-                            className="text-[11px] uppercase tracking-[0.15em] text-bone-dim hover:text-cherry transition-colors"
+                            className="text-small tracking-[0.02em] text-content-dim hover:text-cherry transition-colors"
                           >
                             Remove
                           </button>
@@ -144,17 +144,17 @@ export function CartPanel() {
                   ))}
                 </div>
 
-                <div className="mt-8 pt-6 border-t border-bone/10">
+                <div className="mt-8 pt-6 border-t border-content/10">
                   {commonPickupWindows.length > 0 ? (
                     <fieldset>
-                      <legend className="text-xs uppercase tracking-[0.2em] text-bone-dim">
+                      <legend className="text-small uppercase tracking-[0.02em] text-content-dim">
                         Pickup window
                       </legend>
                       <div className="mt-2 space-y-2">
                         {commonPickupWindows.map((window) => (
                           <label
                             key={window}
-                            className="flex items-center gap-2 text-sm cursor-pointer"
+                            className="flex items-center gap-2 text-small cursor-pointer"
                           >
                             <input
                               type="radio"
@@ -169,20 +169,20 @@ export function CartPanel() {
                       </div>
                     </fieldset>
                   ) : (
-                    <p className="text-xs text-cherry">
+                    <p className="text-small uppercase text-cherry">
                       These flavors don&apos;t share a pickup window — remove one to
                       continue, or check out separately.
                     </p>
                   )}
                 </div>
 
-                <div className="mt-6 pt-6 border-t border-bone/10 flex justify-between text-sm text-bone">
+                <div className="mt-6 pt-6 border-t border-content/10 flex justify-between text-small text-content">
                   <span>Total</span>
                   <span>${subtotal.toFixed(2)}</span>
                 </div>
 
                 {error && (
-                  <p className="mt-4 text-xs text-cherry" role="alert">
+                  <p className="mt-4 text-small uppercase text-cherry" role="alert">
                     {error}
                   </p>
                 )}
@@ -191,7 +191,7 @@ export function CartPanel() {
                   type="button"
                   onClick={handleCheckout}
                   disabled={!canCheckout || status === "submitting"}
-                  className="mt-6 w-full text-xs uppercase tracking-[0.25em] bg-bone text-ink px-6 py-4 hover:bg-cherry hover:text-bone transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="mt-6 w-full text-small uppercase tracking-[0.02em] bg-content text-surface px-6 py-4 hover:bg-cherry hover:text-bone transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {status === "submitting" ? "Starting checkout…" : "Checkout"}
                 </button>

@@ -3,7 +3,13 @@ import { MediaFrame } from "./MediaFrame";
 import { toneForFlavor } from "@/lib/flavor-tone";
 import type { Flavor } from "@/lib/types";
 
-export function FlavorCard({ flavor }: { flavor: Flavor }) {
+interface FlavorCardProps {
+  flavor: Flavor;
+  /** How many stories this flavor has been part of. Shown when greater than zero. */
+  storyCount?: number;
+}
+
+export function FlavorCard({ flavor, storyCount = 0 }: FlavorCardProps) {
   return (
     <Link
       href={`/flavors/${flavor.slug}`}
@@ -19,12 +25,17 @@ export function FlavorCard({ flavor }: { flavor: Flavor }) {
       />
       <div className="mt-4 flex items-start justify-between gap-3">
         <div>
-          <p className="text-sm uppercase tracking-[0.15em] text-bone">
+          <p className="text-small tracking-[0.02em] text-content">
             {flavor.name}
           </p>
-          <p className="mt-1 text-xs text-bone-dim">{flavor.finishingTouch}</p>
+          <p className="mt-1 text-small uppercase text-content-dim">{flavor.finishingTouch}</p>
+          {storyCount > 0 && (
+            <p className="mt-2 text-small uppercase tracking-[0.02em] text-cherry">
+              In {storyCount} {storyCount === 1 ? "story" : "stories"}
+            </p>
+          )}
         </div>
-        <span className="mt-0.5 shrink-0 text-[10px] uppercase tracking-[0.2em] text-bone-dim/70">
+        <span className="mt-0.5 shrink-0 text-small uppercase tracking-[0.02em] text-content-dim/70">
           {flavor.category === "classic" ? "Classic" : "Experimental"}
         </span>
       </div>

@@ -3,12 +3,12 @@ import Image from "next/image";
 type Tone = "cherry" | "pistachio" | "zabaione" | "fig" | "caramel" | "ink";
 
 const TONE_GRADIENTS: Record<Tone, string> = {
-  cherry: "from-cherry/90 via-ink to-ink",
-  pistachio: "from-pistachio/80 via-ink to-ink",
-  zabaione: "from-zabaione/80 via-ink to-ink",
-  fig: "from-fig/90 via-ink to-ink",
-  caramel: "from-caramel/80 via-ink to-ink",
-  ink: "from-ink-soft via-ink to-ink",
+  cherry: "from-cherry/90 via-surface to-surface",
+  pistachio: "from-pistachio/80 via-surface to-surface",
+  zabaione: "from-zabaione/80 via-surface to-surface",
+  fig: "from-fig/90 via-surface to-surface",
+  caramel: "from-caramel/80 via-surface to-surface",
+  ink: "from-surface-soft via-surface to-surface",
 };
 
 interface MediaFrameProps {
@@ -86,11 +86,11 @@ export function MediaFrame({
     >
       <div className="grain-overlay" />
       <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center">
-        <span className="text-[10px] uppercase tracking-[0.35em] text-bone/50 border border-bone/25 px-2.5 py-1 rounded-full">
+        <span className="text-small uppercase tracking-[0.02em] text-content/50 border border-content/25 px-2.5 py-1 rounded-full">
           Placeholder image
         </span>
         {label && (
-          <span className="text-xs uppercase tracking-[0.2em] text-bone/40 max-w-xs">
+          <span className="text-small uppercase tracking-[0.02em] text-content/40 max-w-xs">
             {label}
           </span>
         )}

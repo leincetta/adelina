@@ -17,8 +17,8 @@ export default async function OpengraphImage() {
           alignItems: "center",
           justifyContent: "center",
           background:
-            "radial-gradient(circle at 30% 20%, #5c2a4a 0%, #0b0a09 45%), #0b0a09",
-          color: "#f3ede2",
+            "#f6f0e5",
+          color: "#ee422a",
           fontFamily: "Helvetica, Arial, sans-serif",
         }}
       >
@@ -27,7 +27,6 @@ export default async function OpengraphImage() {
             fontSize: 132,
             fontWeight: 700,
             letterSpacing: -2,
-            textTransform: "uppercase",
             display: "flex",
           }}
         >
@@ -37,9 +36,8 @@ export default async function OpengraphImage() {
           style={{
             marginTop: 20,
             fontSize: 30,
-            letterSpacing: 8,
-            textTransform: "uppercase",
-            color: "#cfc6b6",
+            letterSpacing: 1,
+            color: "#6b5f52",
             display: "flex",
           }}
         >

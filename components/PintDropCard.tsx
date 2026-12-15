@@ -9,9 +9,11 @@ import type { Flavor, PintDrop } from "@/lib/types";
 interface PintDropCardProps {
   drop: PintDrop;
   flavor?: Flavor;
+  /** Pint photo: the flavor's own, or the one on the Figma Assets page. */
+  imageUrl?: string;
 }
 
-export function PintDropCard({ drop, flavor }: PintDropCardProps) {
+export function PintDropCard({ drop, flavor, imageUrl = flavor?.heroImageUrl }: PintDropCardProps) {
   const { addItem, items } = useCart();
   const [quantity, setQuantity] = useState(1);
   const [justAdded, setJustAdded] = useState(false);
@@ -22,7 +24,7 @@ export function PintDropCard({ drop, flavor }: PintDropCardProps) {
   const remaining = Math.max(0, drop.quantityAvailable - alreadyInCart);
 
   function handleAdd() {
-    addItem(drop, flavor?.heroImageUrl, quantity);
+    addItem(drop, imageUrl, quantity);
     setJustAdded(true);
     setTimeout(() => setJustAdded(false), 1500);
   }
@@ -30,20 +32,20 @@ export function PintDropCard({ drop, flavor }: PintDropCardProps) {
   return (
     <div>
       <MediaFrame
-        src={flavor?.heroImageUrl}
+        src={imageUrl}
         alt={drop.flavorName}
         tone={toneForFlavor(slug)}
         label={drop.flavorName}
-        className="aspect-[4/5]"
+        className="aspect-[4/3] sm:aspect-[4/5]"
         sizes="(min-width: 640px) 50vw, 100vw"
       />
 
       <div className="mt-4 flex items-start justify-between gap-3">
         <div>
-          <p className="text-sm uppercase tracking-[0.15em] text-bone">{drop.flavorName}</p>
-          <p className="mt-1 text-xs text-bone-dim">${drop.price.toFixed(2)} / pint</p>
+          <p className="text-small tracking-[0.02em] text-content">{drop.flavorName}</p>
+          <p className="mt-1 text-small uppercase text-content-dim">${drop.price.toFixed(2)} / pint</p>
         </div>
-        <span className="mt-0.5 shrink-0 text-[10px] uppercase tracking-[0.2em] text-bone-dim/70">
+        <span className="mt-0.5 shrink-0 text-small uppercase tracking-[0.02em] text-content-dim/70">
           {soldOut ? "Sold out" : `${drop.quantityAvailable} left`}
         </span>
       </div>
@@ -51,7 +53,7 @@ export function PintDropCard({ drop, flavor }: PintDropCardProps) {
       {!soldOut && (
         <div className="mt-5 flex items-center gap-4">
           <div className="flex items-center gap-3">
-            <label className="text-xs uppercase tracking-[0.2em] text-bone-dim">Qty</label>
+            <label className="text-small uppercase tracking-[0.02em] text-content-dim">Qty</label>
             <input
               type="number"
               min={1}
@@ -61,7 +63,7 @@ export function PintDropCard({ drop, flavor }: PintDropCardProps) {
               onChange={(e) =>
                 setQuantity(Math.max(1, Math.min(Math.max(1, remaining), Number(e.target.value) || 1)))
               }
-              className="w-16 bg-transparent border-b border-bone/25 py-1 text-bone focus:outline-none focus:border-bone [color-scheme:dark] disabled:opacity-40"
+              className="w-16 bg-transparent border-b border-content/25 py-1 text-content focus:outline-none focus:border-content [color-scheme:light] disabled:opacity-40"
             />
           </div>
 
@@ -69,7 +71,7 @@ export function PintDropCard({ drop, flavor }: PintDropCardProps) {
             type="button"
             onClick={handleAdd}
             disabled={remaining <= 0}
-            className="flex-1 text-xs uppercase tracking-[0.25em] bg-bone text-ink px-6 py-3 hover:bg-cherry hover:text-bone transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex-1 text-small uppercase tracking-[0.02em] bg-content text-surface px-6 py-3 hover:bg-cherry hover:text-bone transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {remaining <= 0 ? "In cart" : justAdded ? "Added" : "Add to cart"}
           </button>

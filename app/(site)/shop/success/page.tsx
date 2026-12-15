@@ -44,12 +44,12 @@ export default async function ShopSuccessPage({
     <div className="pt-32 pb-28 px-5 sm:px-8">
       <div className="mx-auto max-w-md text-center">
         <Reveal>
-          <p className="text-xs uppercase tracking-[0.35em] text-bone-dim">Order confirmed</p>
-          <h1 className="mt-4 text-3xl sm:text-4xl uppercase leading-tight text-balance">
+          <p className="text-small uppercase tracking-[0.02em] text-content-dim">Order confirmed</p>
+          <h1 className="mt-4 text-display leading-tight text-balance">
             Thanks for the order.
           </h1>
 
-          <ul className="mt-8 space-y-2 text-bone-dim">
+          <ul className="mt-8 space-y-2 text-content-dim">
             {pintItems.map((item) => (
               <li key={item.id}>
                 {item.quantity} &times; {item.description}
@@ -57,24 +57,24 @@ export default async function ShopSuccessPage({
             ))}
           </ul>
 
-          <div className="mt-8 space-y-3 text-bone-dim">
+          <div className="mt-8 space-y-3 text-content-dim">
             <p>
-              <span className="text-bone">Window:</span>{" "}
+              <span className="text-content">Window:</span>{" "}
               {pickupWindow || "We'll follow up with the details."}
             </p>
             <p>
-              <span className="text-bone">Address:</span>{" "}
+              <span className="text-content">Address:</span>{" "}
               {pickupAddress || "We'll follow up with the address."}
             </p>
           </div>
 
-          <p className="mt-8 text-sm text-bone-dim">
+          <p className="mt-8 text-small text-content-dim">
             A confirmation just went to your email.
           </p>
 
           <Link
             href="/shop"
-            className="mt-10 inline-block text-xs uppercase tracking-[0.25em] border-b border-bone/40 pb-1 hover:border-bone transition-colors"
+            className="mt-10 inline-block text-small uppercase tracking-[0.02em] border-b border-content/40 pb-1 hover:border-content transition-colors"
           >
             Back to shop
           </Link>
@@ -88,14 +88,14 @@ function ShopSuccessFallback() {
   return (
     <div className="pt-32 pb-28 px-5 sm:px-8">
       <div className="mx-auto max-w-md text-center">
-        <p className="text-xs uppercase tracking-[0.35em] text-bone-dim">Order confirmed</p>
-        <h1 className="mt-4 text-4xl sm:text-5xl uppercase leading-tight">You&apos;re set.</h1>
-        <p className="mt-8 text-bone-dim">
+        <p className="text-small uppercase tracking-[0.02em] text-content-dim">Order confirmed</p>
+        <h1 className="mt-4 text-display leading-tight">You&apos;re set.</h1>
+        <p className="mt-8 text-content-dim">
           A confirmation is on its way to your email with pickup details.
         </p>
         <Link
           href="/shop"
-          className="mt-10 inline-block text-xs uppercase tracking-[0.25em] border-b border-bone/40 pb-1 hover:border-bone transition-colors"
+          className="mt-10 inline-block text-small uppercase tracking-[0.02em] border-b border-content/40 pb-1 hover:border-content transition-colors"
         >
           Back to shop
         </Link>

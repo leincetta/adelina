@@ -1,43 +1,81 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { usePathname } from "next/navigation";
 import { Logo } from "./Logo";
 
-const NAV_LINKS = [
-  { href: "/flavors", label: "Flavors" },
-  { href: "/shop", label: "Shop" },
-  { href: "/story", label: "Story" },
+/** English only for now. */
+const LEFT_LINKS = [
+  { href: "/stories", en: "Stories" },
+  { href: "/shop", en: "Shop" },
 ];
+const RIGHT_LINKS = [
+  { href: "/story", en: "About" },
+  { href: "/book", en: "Gelato for your event" },
+];
+const ALL_LINKS = [...LEFT_LINKS, ...RIGHT_LINKS];
 
-const REVEAL_THRESHOLD = 40;
+const SHRINK_AT = 40;
 
+type Tone = "dark" | "light";
+
+/**
+ * No bar, no background: the logo sits big in the middle and the links sit in
+ * the corners, right on top of whatever color is underneath. A thin strip in
+ * the bottom corners does the same. Both switch to light text over dark
+ * sections (anything marked data-header-tone="light").
+ */
 export function Header() {
   const [open, setOpen] = useState(false);
-  const [hidden, setHidden] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const lastScrollY = useRef(0);
+  const [topTone, setTopTone] = useState<Tone>("dark");
+  const [bottomTone, setBottomTone] = useState<Tone>("dark");
+  const [pintsLeft, setPintsLeft] = useState(0);
   const pathname = usePathname();
 
+  // When pints are for sale, the Shop link carries a badge with how many are left.
   useEffect(() => {
-    lastScrollY.current = window.scrollY;
+    let alive = true;
+    fetch("/api/pint-drops")
+      .then((r) => (r.ok ? r.json() : { drops: [] }))
+      .then((data: { drops: { quantityAvailable: number }[] }) => {
+        if (alive) setPintsLeft(data.drops.reduce((sum, d) => sum + d.quantityAvailable, 0));
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [pathname]);
 
+  const badge = (href: string, size: "small" | "large" = "small") =>
+    href === "/shop" && pintsLeft > 0 ? (
+      <span
+        className={`inline-flex shrink-0 items-center rounded-full bg-cherry leading-none text-bone ${
+          size === "large" ? "mt-3 px-3 py-1.5 text-small" : "px-[0.6em] py-[0.35em] text-[0.85em]"
+        }`}
+        aria-label={`${pintsLeft} ${pintsLeft === 1 ? "pint" : "pints"} left`}
+      >
+        {pintsLeft} left
+      </span>
+    ) : null;
+
+  useEffect(() => {
     let ticking = false;
 
-    const update = () => {
-      const currentY = window.scrollY;
-      setScrolled(currentY > REVEAL_THRESHOLD);
-
-      if (currentY <= REVEAL_THRESHOLD) {
-        setHidden(false);
-      } else if (currentY > lastScrollY.current + 12) {
-        setHidden(true);
-      } else if (currentY < lastScrollY.current - 12) {
-        setHidden(false);
+    const toneAt = (y: number): Tone => {
+      for (const el of document.elementsFromPoint(window.innerWidth / 2, y)) {
+        if (el.closest("[data-site-chrome]")) continue;
+        const marked = el.closest<HTMLElement>("[data-header-tone]");
+        return marked?.dataset.headerTone === "light" ? "light" : "dark";
       }
+      return "dark";
+    };
 
-      lastScrollY.current = currentY;
+    const update = () => {
+      setScrolled(window.scrollY > SHRINK_AT);
+      setTopTone(toneAt(40));
+      setBottomTone(toneAt(window.innerHeight - 20));
       ticking = false;
     };
 
@@ -48,96 +86,110 @@ export function Header() {
       }
     };
 
+    // First read after the new page has painted.
+    const first = window.requestAnimationFrame(update);
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.cancelAnimationFrame(first);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [pathname]);
 
-  useEffect(() => {
-    if (open) setHidden(false);
-  }, [open]);
+  const close = () => setOpen(false);
+  const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const toneClass = (tone: Tone) => (open || tone === "dark" ? "text-tinta" : "text-crema");
+  // The logo is painted with var(--color-cherry); pointing it at currentColor lets it follow the tone.
+  const logoStyle = { "--color-cherry": "currentColor" } as CSSProperties;
+
+  const corner = (links: typeof LEFT_LINKS, align: "left" | "right") => (
+    <nav className={`hidden md:flex items-center gap-8 lg:gap-12 ${align === "right" ? "justify-end" : ""}`}>
+      {links.map((link) => (
+        <Link
+          key={link.href}
+          href={link.href}
+          className={`group text-small font-medium leading-none ${align === "right" ? "text-right" : ""}`}
+        >
+          <span className="flex items-center gap-2">
+            <span className={isActive(link.href) ? "underline underline-offset-4" : "group-hover:underline group-hover:underline-offset-4"}>
+              {link.en}
+            </span>
+            {badge(link.href)}
+          </span>
+        </Link>
+      ))}
+    </nav>
+  );
 
   return (
-    <header className="fixed top-0 inset-x-0 z-50">
-      <div
-        className={`transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform ${
-          hidden && !open ? "-translate-y-full" : "translate-y-0"
-        } ${
-          scrolled || open
-            ? "bg-ink/95 backdrop-blur-md border-b border-bone/10"
-            : "bg-gradient-to-b from-ink/90 via-ink/40 to-transparent"
-        }`}
+    <>
+      <header
+        data-site-chrome
+        className={`pointer-events-none fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${toneClass(topTone)}`}
       >
-        <div className="mx-auto max-w-7xl px-5 sm:px-8 h-20 flex items-center justify-between">
-          <Link href="/" onClick={() => setOpen(false)} aria-label="Adelina, home">
-            <Logo className="h-9 sm:h-11 w-auto" />
+        <div className="grid w-full grid-cols-[1fr_auto_1fr] items-start px-5 pt-5 sm:px-8 [&_a]:pointer-events-auto [&_button]:pointer-events-auto">
+          {corner(LEFT_LINKS, "left")}
+          <span className="md:hidden" />
+
+          <Link href="/" onClick={close} aria-label="Adelina, home" style={logoStyle} className="justify-self-center">
+            <Logo
+              className={`w-auto transition-[height] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                scrolled ? "h-10 sm:h-12" : "h-14 sm:h-20 md:h-24"
+              }`}
+            />
           </Link>
 
-          <nav className="hidden md:flex items-center gap-10">
-            {NAV_LINKS.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={`text-xs uppercase tracking-[0.25em] transition-colors hover:text-bone ${
-                  pathname === link.href ? "text-bone" : "text-bone-dim"
-                }`}
-              >
-                {link.label}
+          {corner(RIGHT_LINKS, "right")}
+          <button
+            type="button"
+            aria-label={open ? "Close menu" : "Open menu"}
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+            className="relative z-[60] flex h-8 w-8 flex-col items-center justify-center gap-1.5 justify-self-end md:hidden"
+          >
+            <span className={`block h-px w-6 bg-current transition-transform ${open ? "translate-y-[3.5px] rotate-45" : ""}`} />
+            <span className={`block h-px w-6 bg-current transition-transform ${open ? "-translate-y-[3.5px] -rotate-45" : ""}`} />
+            {pintsLeft > 0 && !open && (
+              <span aria-hidden className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-cherry" />
+            )}
+          </button>
+        </div>
+
+        {/* Mobile menu */}
+        <div
+          className={`fixed inset-0 -z-10 bg-crema transition-opacity duration-300 md:hidden ${
+            open ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
+          }`}
+        >
+          <nav className="flex h-full flex-col items-center justify-center gap-7 text-center">
+            {ALL_LINKS.map((link) => (
+              <Link key={link.href} href={link.href} onClick={close} className="leading-tight">
+                <span className="block text-display">{link.en}</span>
+                {badge(link.href, "large")}
               </Link>
             ))}
-            <Link
-              href="/book"
-              className="text-xs uppercase tracking-[0.25em] border border-bone/40 px-5 py-2.5 hover:border-bone hover:bg-bone hover:text-ink transition-colors"
-            >
-              Book an Event
-            </Link>
           </nav>
         </div>
-      </div>
+      </header>
 
-      {/* Rendered outside the animated/will-change wrapper above so it always
-          stays on top of the full-screen mobile overlay (will-change:transform
-          creates its own stacking context, which would otherwise trap this
-          button underneath the overlay despite z-index). */}
-      <button
-        type="button"
-        aria-label={open ? "Close menu" : "Open menu"}
-        aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
-        className="md:hidden fixed z-[60] top-6 right-5 w-8 h-8 flex flex-col items-center justify-center gap-1.5"
-      >
-        <span
-          className={`block h-px w-6 bg-bone transition-transform ${open ? "translate-y-[3.5px] rotate-45" : ""}`}
-        />
-        <span
-          className={`block h-px w-6 bg-bone transition-transform ${open ? "-translate-y-[3.5px] -rotate-45" : ""}`}
-        />
-      </button>
-
+      {/* Bottom corners */}
       <div
-        className={`md:hidden fixed inset-0 bg-ink transition-opacity duration-300 ${
-          open ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
-        }`}
+        data-site-chrome
+        className={`pointer-events-none fixed inset-x-0 bottom-0 z-40 hidden transition-colors duration-300 md:block ${toneClass(bottomTone)}`}
       >
-        <nav className="h-full flex flex-col items-center justify-center gap-8">
-          {NAV_LINKS.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              onClick={() => setOpen(false)}
-              className="text-2xl uppercase tracking-[0.2em] text-bone"
-            >
-              {link.label}
-            </Link>
-          ))}
-          <Link
-            href="/book"
-            onClick={() => setOpen(false)}
-            className="mt-4 text-xs uppercase tracking-[0.25em] border border-bone/40 px-6 py-3"
-          >
-            Book an Event
+        <div className="grid w-full grid-cols-3 items-end px-8 pb-5 text-small font-medium leading-none [&_a]:pointer-events-auto">
+          <p>
+            Brooklyn, NY
+          </p>
+          <p className="text-center">
+            Small-batch gelato
+          </p>
+          <Link href="/join" className="justify-self-end text-right hover:underline">
+            Join the Pint Club &rarr;
           </Link>
-        </nav>
+        </div>
       </div>
-    </header>
+    </>
   );
 }

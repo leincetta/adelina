@@ -57,7 +57,7 @@ export function SignupForm({ variant = "inline", className = "" }: SignupFormPro
     return (
       <Link
         href="/join"
-        className={`text-xs uppercase tracking-[0.2em] text-bone-dim hover:text-bone transition-colors ${className}`}
+        className={`text-small uppercase tracking-[0.02em] text-content-dim hover:text-content transition-colors ${className}`}
       >
         Join the Pint Club
       </Link>
@@ -66,7 +66,7 @@ export function SignupForm({ variant = "inline", className = "" }: SignupFormPro
 
   if (status === "success") {
     return (
-      <p className={`text-sm text-bone-dim ${className}`}>
+      <p className={`text-small text-content-dim ${className}`}>
         You&apos;re on the list — see you at the next drop.
       </p>
     );
@@ -85,10 +85,10 @@ export function SignupForm({ variant = "inline", className = "" }: SignupFormPro
           required
           placeholder="you@email.com"
           aria-label="Email address"
-          className="w-full bg-transparent border-b border-bone/25 py-3 text-bone placeholder:text-bone-dim/50 focus:outline-none focus:border-bone transition-colors [color-scheme:dark]"
+          className="w-full bg-transparent border-b border-content/25 py-3 text-content placeholder:text-content-dim/50 focus:outline-none focus:border-content transition-colors [color-scheme:light]"
         />
         {error && (
-          <p className="mt-1.5 text-xs text-cherry" role="alert">
+          <p className="mt-1.5 text-small uppercase text-cherry" role="alert">
             {error}
           </p>
         )}
@@ -96,7 +96,7 @@ export function SignupForm({ variant = "inline", className = "" }: SignupFormPro
       <button
         type="submit"
         disabled={status === "submitting"}
-        className="shrink-0 text-xs uppercase tracking-[0.25em] bg-bone text-ink px-6 py-3 hover:bg-cherry hover:text-bone transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        className="shrink-0 text-small uppercase tracking-[0.02em] bg-content text-surface px-6 py-3 hover:bg-cherry hover:text-bone transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
       >
         {status === "submitting" ? "Joining…" : "Join"}
       </button>
