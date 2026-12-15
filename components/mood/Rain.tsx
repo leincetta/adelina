@@ -335,6 +335,8 @@ export function Rain({ seed, labels, rows: given = 4, children, className = "", 
         return { ...d, top: Math.max(0, Math.min(d.top, ((tall - high) / tall) * 100)) };
       });
   const drops = placed
+    // Nothing falls: no fruit, no cut-outs. Only photos, clear of the words.
+    .filter((d) => d.drop.kind !== "fruit")
     // Fruit keeps an extra 3% from the lane: it spins, and a turning box sweeps wider than it is.
     .filter((d) => {
       if (!lane) return true;
@@ -365,7 +367,13 @@ export function Rain({ seed, labels, rows: given = 4, children, className = "", 
       {children && flow && <div className="relative z-20">{children}</div>}
       {children && !flow && (
         <div className={`pointer-events-none sticky top-0 z-20 flex h-svh items-center justify-center px-5 text-center sm:px-8 ${lane ? "max-md:static max-md:h-auto max-md:pt-16 max-md:pb-2" : ""}`}>
-          <div className="pointer-events-auto">{children}</div>
+          {/* With a lane, the words stay inside it (less a margin), so no photo beside it ever touches them. */}
+          <div
+            className={`pointer-events-auto ${lane ? "md:max-w-[var(--lane-w)]" : ""}`}
+            style={lane ? ({ "--lane-w": `${lane[1] - lane[0] - 4}vw` } as CSSProperties) : undefined}
+          >
+            {children}
+          </div>
         </div>
       )}
       {lane && phonePhotos && <PhonePhotos photos={photos} seed={seed} />}

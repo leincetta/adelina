@@ -58,6 +58,19 @@ const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
 const ease = (t: number) => 1 - Math.pow(1 - t, 3);
 
 /**
+ * A teeny parallax: the element slides `px` pixels against the scroll as it
+ * crosses the screen (up to `px` either way), so things at different depths
+ * drift apart a little. Nothing with reduced motion. Returns the cleanup.
+ */
+export function nudge(el: HTMLElement, px: number) {
+  if (reduced() || !px) return () => {};
+  el.style.willChange = "transform";
+  return track(el, (p) => {
+    el.style.transform = `translate3d(0, ${(-p * px).toFixed(1)}px, 0)`;
+  });
+}
+
+/**
  * fall     — drops in from above and keeps sinking while it spins. For fruit and objects.
  * parallax — slides faster (speed > 0) or slower (speed < 0) than the page. For photos.
  * reveal   — opens like a curtain from the bottom while the image settles. For big photos.

@@ -27,7 +27,6 @@ const ZOOM = "min(1, var(--p) * 1.65)";
 export function ZoomScene({
   label,
   src,
-  kicker,
   title,
   body,
   cta,
@@ -35,8 +34,6 @@ export function ZoomScene({
 }: {
   label: string;
   src?: string;
-  /** Shown above the small photo before it grows. */
-  kicker?: string;
   /** Appears over the photo once it fills the screen. */
   title: string;
   body?: string;
@@ -45,14 +42,6 @@ export function ZoomScene({
 }) {
   return (
     <Scene length={2.6} innerClassName="grid place-items-center">
-      {kicker && (
-        <p
-          className="absolute top-[14svh] text-small uppercase tracking-[0.02em] text-content-dim"
-          style={{ opacity: "calc(1 - var(--p) * 4)" }}
-        >
-          {kicker}
-        </p>
-      )}
       <div
         className="absolute inset-0 overflow-hidden will-change-transform"
         style={{
@@ -87,12 +76,11 @@ export function ZoomScene({
   );
 }
 
-export function WordsScene({ text, kicker }: { text: string; kicker?: string }) {
+export function WordsScene({ text }: { text: string }) {
   const words = text.split(/\s+/).filter(Boolean);
   const n = words.length;
   return (
     <Scene length={2} innerClassName="flex flex-col items-center justify-center px-5 text-center sm:px-8">
-      {kicker && <p className="mb-6 text-small uppercase tracking-[0.02em] text-content-dim">{kicker}</p>}
       <h2 className="max-w-[16ch] text-balance text-display leading-[0.9]">
         {words.map((word, i) => (
           <span
@@ -117,12 +105,11 @@ export interface GalleryItem {
   href?: string;
 }
 
-export function GalleryScene({ title, kicker, items }: { title: string; kicker?: string; items: GalleryItem[] }) {
+export function GalleryScene({ title, items }: { title: string; items: GalleryItem[] }) {
   return (
     <Scene length={Math.max(2.5, items.length * 0.55 + 1)} innerClassName="flex flex-col justify-center">
       <div className="px-5 sm:px-8">
-        {kicker && <p className="text-small uppercase tracking-[0.02em] text-content-dim">{kicker}</p>}
-        <h2 className="mt-3 max-w-[16ch] text-balance text-display leading-[0.86]">{title}</h2>
+        <h2 className="max-w-[16ch] text-balance text-display leading-[0.86]">{title}</h2>
       </div>
       <div
         className="mt-10 flex w-max items-start gap-5 pl-5 pr-[10vw] will-change-transform sm:gap-8 sm:pl-[35vw]"
@@ -154,7 +141,6 @@ export function GalleryScene({ title, kicker, items }: { title: string; kicker?:
 }
 
 export interface StackCard {
-  kicker?: string;
   title: string;
   body?: string;
   href?: string;
@@ -183,8 +169,7 @@ export function StackScene({ cards }: { cards: StackCard[] }) {
           >
             <div className="grid h-full grid-rows-[auto_1fr] gap-6 bg-surface-soft p-6 md:grid-cols-2 md:grid-rows-1 md:p-10">
               <div className="flex flex-col justify-end">
-                {card.kicker && <p className="text-small uppercase tracking-[0.02em] text-content-dim">{card.kicker}</p>}
-                <h3 className="mt-3 text-balance text-display leading-[0.86]">{card.title}</h3>
+                <h3 className="text-balance text-display leading-[0.86]">{card.title}</h3>
                 {card.body && <p className="mt-4 max-w-[34ch] text-body">{card.body}</p>}
                 {card.href && card.cta && (
                   <Link href={card.href} className="mt-6 text-small uppercase tracking-[0.02em] underline underline-offset-4 hover:opacity-60">
@@ -209,7 +194,6 @@ export function StackScene({ cards }: { cards: StackCard[] }) {
 }
 
 export function SplitScene({
-  kicker,
   title,
   body,
   labels,
@@ -217,7 +201,6 @@ export function SplitScene({
   children,
   assets,
 }: {
-  kicker?: string;
   title: string;
   body?: string | string[];
   labels: string[];
@@ -231,8 +214,7 @@ export function SplitScene({
   return (
     <section className="relative grid gap-10 px-5 sm:px-8 md:grid-cols-2 md:gap-16">
       <div className={`md:sticky md:top-0 md:flex md:h-svh md:flex-col md:justify-center ${flip ? "md:order-2" : ""}`}>
-        {kicker && <p className="text-small uppercase tracking-[0.02em] text-content-dim">{kicker}</p>}
-        <h2 className="mt-3 max-w-[14ch] text-balance text-display leading-[0.86]">{title}</h2>
+        <h2 className="max-w-[14ch] text-balance text-display leading-[0.86]">{title}</h2>
         {paragraphs.map((p, i) => (
           <p key={i} className="mt-6 max-w-[38ch] text-body">
             {p}
@@ -277,7 +259,7 @@ const LINE_IN = "clamp(0, calc(var(--p) * 4 - 2.2), 1)";
  * the width of the screen, then a line comes in under it. The wordmark and the
  * line never overlap. The header turns cream over it.
  */
-export function NameScene({ kicker, title }: { kicker?: string; title: string }) {
+export function NameScene({ title }: { title: string }) {
   return (
     <div data-header-tone="light" className="bg-cherry text-crema">
       <Scene length={2.8} innerClassName="flex flex-col items-center justify-center px-5 sm:px-8">
@@ -290,8 +272,7 @@ export function NameScene({ kicker, title }: { kicker?: string; title: string })
           <Logo className="h-auto w-full" />
         </div>
         <div className="mt-[6svh] text-center" style={{ opacity: LINE_IN, transform: `translateY(calc((1 - ${LINE_IN}) * 3rem))` }}>
-          {kicker && <p className="text-small uppercase tracking-[0.02em] opacity-80">{kicker}</p>}
-          <h2 className="mx-auto mt-3 max-w-[18ch] text-balance text-[clamp(2rem,4.6vw,3.8rem)] leading-[0.9]">{title}</h2>
+          <h2 className="mx-auto max-w-[18ch] text-balance text-[clamp(2rem,4.6vw,3.8rem)] leading-[0.9]">{title}</h2>
         </div>
       </Scene>
     </div>

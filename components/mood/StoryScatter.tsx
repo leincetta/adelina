@@ -1,167 +1,155 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type CSSProperties } from "react";
-import { Motion } from "@/components/mood/Motion";
+import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { nudge } from "@/components/mood/Motion";
+import { Ph } from "@/components/mood/MoodBoard";
+import { Pile, type PileItem } from "@/components/mood/Pile";
 import { GELATO_PALETTE } from "@/lib/flavor-tone";
 
 export type ScatterStory = {
   href: string;
   title: string;
-  /** Just the date: "December 13, 2026". The place is on the story's own page. */
-  date: string;
-  /** The story's lead photo; until there is one, a circle the color of a gelato. */
+  /** Just the date: "December 13, 2026". The place is on the story's own page. A flavor has none. */
+  date?: string;
+  /** The lead photo, in its own shape; until there is one, a block the color of a gelato. */
   src?: string;
-  /** That circle's color: the flavor's own gelato color. Stories without one take turns through the palette. */
+  /** The photo's own shape ("4 / 5") and where its faces are. */
+  ratio?: string;
+  focus?: [number, number];
+  /** That block's color: the flavor's own gelato color. Stories without one take turns through the palette. */
   color?: string;
-  /** One of the story's own fruit cut-outs, tucked over the photo's edge. */
-  fruit?: { src: string; width: string };
+  /** With no photo: the thing itself, cut out, sitting on the colored block. */
+  cutout?: string;
+  /** Its cut-out looks heavy (dark and solid): it sits low on the circle instead of floating over it. */
+  heavy?: boolean;
+  /**
+   * With no photo and no cut-out of its own: its fruit, on the colored circle
+   * instead, at its real size next to the others (`size`, in % of the circle: a
+   * lemon nearly fills it, a pistachio is small). Small things that come in
+   * numbers (pistachios, blackberries) come as a little pile of them.
+   */
+  fruit?: { src: string; size: number; pile?: string[] };
 };
+
+/** Cards nearly as wide as their column, a little narrower now and then, so they fit together like a puzzle. */
+const SIZES = [1, 0.84, 0.92, 0.78, 0.96, 0.88];
+const ALIGN = ["mr-auto", "ml-auto", "mx-auto", "ml-auto", "mr-auto", "mx-auto"];
 
 /**
- * Where each photo lands, repeating every six stories: different sizes,
- * shapes and tilts, alternating sides, each one tucked a little under the
- * one before. `w`/`l`/`mt` are for a screen with a pointer, `wm`/`lm`/`mtm`
- * for a phone, all in vw. `speed` is how fast it drifts as you scroll.
+ * The stories (or the flavors) as a loose masonry, like the home: each one its
+ * photo in its own shape (or a bright circle of the gelato's color, its cut-out
+ * spilling over the edge), then the date and
+ * the title under it, on the cream, straight. Click one to go in.
  */
-const SPOTS = [
-  { w: 44, l: 6, mt: 0, wm: 82, lm: 4, mtm: 0, ratio: "4/5", rotate: -2.4, speed: 0.5, fruit: "br" },
-  { w: 34, l: 58, mt: -22, wm: 70, lm: 26, mtm: -6, ratio: "3/2", rotate: 2.8, speed: 1.3, fruit: "bl" },
-  { w: 38, l: 24, mt: -4, wm: 78, lm: 6, mtm: -6, ratio: "1/1", rotate: -1.4, speed: 0.8, fruit: "br" },
-  { w: 30, l: 64, mt: -26, wm: 66, lm: 30, mtm: -6, ratio: "4/5", rotate: 2.2, speed: 1.5, fruit: "bl" },
-  { w: 50, l: 4, mt: -6, wm: 86, lm: 2, mtm: -6, ratio: "3/2", rotate: -2.8, speed: 0.6, fruit: "br" },
-  { w: 32, l: 60, mt: -18, wm: 70, lm: 26, mtm: -6, ratio: "3/4", rotate: 1.6, speed: 1.2, fruit: "bl" },
-] as const;
-
-/** Hanging off a bottom corner, its top just over the photo's lower edge: the title is at the top, and fruit never covers it. */
-const CORNERS: Record<string, CSSProperties> = {
-  bl: { left: "-5%", top: "80%" },
-  br: { right: "-5%", top: "78%" },
-};
-
-/** On a circle (no photo yet) the title sits under it, so the fruit hangs on its side instead, clear of the words. */
-const CIRCLE_SIDES: Record<string, CSSProperties> = {
-  bl: { left: "-10%", bottom: "40%" },
-  br: { right: "-10%", bottom: "40%" },
-};
-
-type Tone = "dark" | "light";
-
-/** How light the photo is where the title sits (top-left), so the title can stay readable: dark or cream. */
-function toneOf(img: HTMLImageElement): Tone {
-  const size = 40;
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  if (!ctx) return "dark";
-  const box = img.getBoundingClientRect();
-  const scale = Math.max(box.width / img.naturalWidth, box.height / img.naturalHeight);
-  const sw = box.width / scale;
-  const sh = box.height / scale;
-  ctx.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, 0, 0, size, size);
-  const { data } = ctx.getImageData(0, 0, Math.round(size * 0.6), Math.round(size * 0.5));
-  let sum = 0;
-  for (let i = 0; i < data.length; i += 4) sum += 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
-  return sum / (data.length / 4) / 255 > 0.58 ? "dark" : "light";
+/** `round`: every card a circle, photos too (the Flavors page). */
+export function StoryScatter({ stories, round = false }: { stories: ScatterStory[]; round?: boolean }) {
+  const items: PileItem[] = stories.map((story, i) => {
+    // On Flavors the circle's size says what it holds: biggest with the flavor's own image (a photo or its cut-out), medium with a fruit, smallest with only its color.
+    const size = round ? (story.src || story.cutout ? 1 : story.fruit ? 0.78 : 0.56) : SIZES[i % SIZES.length];
+    const ratio = story.src && !round ? (story.ratio ?? "4 / 5") : "1 / 1";
+    const [rw, rh] = ratio.split("/").map(Number);
+    return {
+      key: story.href,
+      kind: "photo",
+      h: size * (rh / rw) + 0.22,
+      node: (
+        <Link href={story.href} className={`block ${ALIGN[i % ALIGN.length]}`} style={{ width: `${size * 100}%` }}>
+          {story.src ? (
+            round ? (
+              <div className="p-[12%]">
+                <Ph ratio="1 / 1" label="" src={story.src} focus={story.focus} tone={i} round />
+              </div>
+            ) : (
+              <Ph ratio={ratio} label="" src={story.src} focus={story.focus} tone={i} />
+            )
+          ) : (
+            // No photo yet: a bright circle of the gelato's color, the thing itself on it, spilling over the edge.
+            <div className={story.heavy ? "px-[12%] pt-[8%] pb-[10%]" : "p-[12%]"}>
+              <div className="relative aspect-square">
+                {/* The circle and what's on it drift apart a little as you scroll, so the thing seems to hover just off it. */}
+                <Float px={6} className="absolute inset-0 rounded-full" style={{ background: story.color ?? GELATO_PALETTE[i % GELATO_PALETTE.length] }} />
+                <Float px={-12} className="absolute inset-0">
+                {story.cutout ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- a transparent cut-out over its circle
+                  <img src={story.cutout} alt="" className={`absolute object-contain ${story.heavy ? "bottom-[-6%] left-[7%] h-[86%] w-[86%] object-bottom" : "top-[-18%] left-[14%] h-[96%] w-[96%]"}`} />
+                ) : story.fruit?.pile ? (
+                  <FruitPile srcs={story.fruit.pile} size={story.fruit.size} />
+                ) : (
+                  story.fruit && (
+                    // eslint-disable-next-line @next/next/no-img-element -- a transparent cut-out over its circle
+                    <img
+                      src={story.fruit.src}
+                      alt=""
+                      className="absolute object-contain"
+                      style={{
+                        width: `${story.fruit.size}%`,
+                        height: `${story.fruit.size}%`,
+                        left: `${(100 - story.fruit.size) / 2 + 10}%`,
+                        top: `${-18 * (story.fruit.size / 96)}%`,
+                      }}
+                    />
+                  )
+                )}
+                </Float>
+              </div>
+            </div>
+          )}
+          {/* The date and title under it, on the cream: never on the photo. */}
+          {story.date && <p className="mt-4 text-small uppercase tracking-[0.02em] text-content-dim">{story.date}</p>}
+          <h2 className={`${story.date ? "mt-2" : "mt-4"} text-balance text-[clamp(1.5rem,2.4vw,2.2rem)] leading-[0.95]`}>{story.title}</h2>
+        </Link>
+      ),
+    };
+  });
+  return <Pile items={items} />;
 }
 
 /**
- * The stories (or the flavors) as prints scattered on a table, like the home: different sizes,
- * a little tilted, tucked under each other, each drifting at its own speed as
- * you scroll. Just the photo, the date and the title; click one to go in.
- * Nothing moves on hover.
+ * Where each piece of a pile sits on its circle (left and top of its middle, in
+ * % of the circle) and how it's turned: a little heap resting on the lower part
+ * of the circle, a couple spilling off its edge, the way pistachios land on a table.
  */
-export function StoryScatter({ stories }: { stories: ScatterStory[] }) {
-  const [tones, setTones] = useState<Record<number, Tone>>({});
+const PILE = [
+  { x: 34, y: 74, turn: -14 },
+  { x: 52, y: 80, turn: 22 },
+  { x: 70, y: 72, turn: -6 },
+  { x: 44, y: 62, turn: 38 },
+  { x: 62, y: 60, turn: -30 },
+  { x: 24, y: 88, turn: 12 },
+  { x: 80, y: 90, turn: -40 },
+];
 
-  const look = (i: number, img: HTMLImageElement) => {
-    try {
-      const tone = toneOf(img);
-      setTones((t) => (t[i] === tone ? t : { ...t, [i]: tone }));
-    } catch {
-      // A photo the canvas can't read keeps the dark title.
-    }
-  };
-
+function FruitPile({ srcs, size }: { srcs: string[]; size: number }) {
   return (
-    <div className="flex flex-col">
-      {stories.map((story, i) => {
-        const spot = SPOTS[i % SPOTS.length];
-        const tone = tones[i] ?? "dark";
-        const fruit = story.fruit && (
-          // eslint-disable-next-line @next/next/no-img-element -- a transparent cut-out over the photo's edge
-          <img
-            src={story.fruit.src}
-            alt=""
-            aria-hidden
-            className="pointer-events-none absolute"
-            style={{ ...(story.src ? CORNERS : CIRCLE_SIDES)[spot.fruit], width: story.fruit.width }}
-          />
-        );
-        return (
-          <Motion
-            key={story.href}
-            effect="parallax"
-            speed={spot.speed}
-            className="relative w-[var(--wm)] ml-[var(--lm)] mt-[var(--mtm)] md:w-[var(--w)] md:ml-[var(--l)] md:mt-[var(--mt)]"
-            style={
-              {
-                "--w": `${spot.w}vw`,
-                "--l": `${spot.l}vw`,
-                "--mt": i === 0 ? "0" : `${spot.mt}vw`,
-                "--wm": `${spot.wm}vw`,
-                "--lm": `${spot.lm}vw`,
-                "--mtm": i === 0 ? "0" : `${spot.mtm}vw`,
-              } as CSSProperties
-            }
-          >
-            <div className="relative" style={{ transform: `rotate(${spot.rotate}deg)` }}>
-              {story.src ? (
-                <Link
-                  href={story.href}
-                  className="relative block w-full overflow-hidden"
-                  style={{ aspectRatio: spot.ratio, containerType: "inline-size" }}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element -- cropped by its frame */}
-                  <img
-                    src={story.src}
-                    alt=""
-                    ref={(img) => {
-                      if (img?.complete && img.naturalWidth && !(i in tones)) look(i, img);
-                    }}
-                    onLoad={(e) => look(i, e.currentTarget)}
-                    className="absolute inset-0 h-full w-full object-cover"
-                  />
-                  {/* The title right on the photo, no box and no shadow: dark or cream, whichever the photo needs. */}
-                  <div className={`absolute top-0 left-0 max-w-[88%] p-[4cqw] ${tone === "light" ? "text-crema" : "text-tinta"}`}>
-                    <p className="text-[max(0.65rem,2.2cqw)] uppercase tracking-[0.02em] opacity-80">{story.date}</p>
-                    <h2 className="mt-[1.5cqw] text-balance text-[max(1.3rem,7cqw)] leading-[0.88]">{story.title}</h2>
-                  </div>
-                </Link>
-              ) : (
-                // No photo yet: a circle the color of the gelato, as big as the frame allows,
-                // with the date and title under it on the cream, never on the color.
-                <Link href={story.href} className="relative block w-full" style={{ containerType: "inline-size" }}>
-                  {/* The circle a little smaller than a photo would be, its fruit on its edge, as on a photo. */}
-                  <div className="relative w-[82%]">
-                    <svg viewBox="0 0 100 100" aria-hidden className="block w-full">
-                      <circle cx="50" cy="50" r="50" fill={story.color ?? GELATO_PALETTE[i % GELATO_PALETTE.length]} />
-                    </svg>
-                    {fruit}
-                  </div>
-                  <div className="mt-[3cqw] max-w-[88%] text-tinta">
-                    <p className="text-[max(0.65rem,2.2cqw)] uppercase tracking-[0.02em] opacity-80">{story.date}</p>
-                    <h2 className="mt-[1.5cqw] text-balance text-[max(1.3rem,7cqw)] leading-[0.88]">{story.title}</h2>
-                  </div>
-                </Link>
-              )}
+    <>
+      {PILE.map((at, i) => (
+        // eslint-disable-next-line @next/next/no-img-element -- transparent cut-outs over their circle
+        <img
+          key={i}
+          src={srcs[i % srcs.length]}
+          alt=""
+          className="absolute object-contain"
+          style={{
+            width: `${size}%`,
+            height: `${size}%`,
+            left: `${at.x - size / 2}%`,
+            top: `${at.y - size / 2}%`,
+            transform: `rotate(${at.turn}deg)`,
+          }}
+        />
+      ))}
+    </>
+  );
+}
 
-              {story.src && fruit}
-            </div>
-          </Motion>
-        );
-      })}
+/** A block that drifts `px` pixels against the scroll. */
+function Float({ px, className, style, children }: { px: number; className?: string; style?: CSSProperties; children?: ReactNode }) {
+  const el = useRef<HTMLDivElement>(null);
+  useEffect(() => (el.current ? nudge(el.current, px) : undefined), [px]);
+  return (
+    <div ref={el} className={className} style={style}>
+      {children}
     </div>
   );
 }

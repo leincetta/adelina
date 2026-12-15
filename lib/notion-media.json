@@ -604,7 +604,123 @@
         "place": "any"
       }
     ],
-    "adelina-sandwich": [],
+    "adelina-sandwich": [
+      {
+        "block": "43725e57-2512-801e-849d-d1deaf8bf79a",
+        "edited": "2026-12-15T20:26:00.000Z",
+        "kind": "photo",
+        "src": "/media/adelina-sandwich/d1deaf8bf79a.jpg",
+        "w": 1500,
+        "h": 2000,
+        "place": "any"
+      },
+      {
+        "block": "43725e57-2512-802c-a608-e48a52ef42d5",
+        "edited": "2026-12-15T20:08:00.000Z",
+        "kind": "photo",
+        "src": "/media/adelina-sandwich/e48a52ef42d5.jpg",
+        "w": 2000,
+        "h": 1333,
+        "place": "any"
+      },
+      {
+        "block": "43725e57-2512-80a8-863a-fce0e614a21e",
+        "edited": "2026-12-15T20:08:00.000Z",
+        "kind": "photo",
+        "src": "/media/adelina-sandwich/fce0e614a21e.jpg",
+        "w": 2000,
+        "h": 1333,
+        "place": "any",
+        "focus": [
+          0.646,
+          0.118
+        ]
+      },
+      {
+        "block": "43725e57-2512-80c0-aa1b-e2a6835eff6a",
+        "edited": "2026-12-15T20:08:00.000Z",
+        "kind": "photo",
+        "src": "/media/adelina-sandwich/e2a6835eff6a.jpg",
+        "w": 2000,
+        "h": 1333,
+        "place": "any",
+        "focus": [
+          0.543,
+          0.271
+        ]
+      },
+      {
+        "block": "43725e57-2512-80a2-a546-f700cca07c58",
+        "edited": "2026-12-15T20:08:00.000Z",
+        "kind": "photo",
+        "src": "/media/adelina-sandwich/f700cca07c58.jpg",
+        "w": 2000,
+        "h": 1333,
+        "place": "any",
+        "focus": [
+          0.473,
+          0.369
+        ]
+      },
+      {
+        "block": "43725e57-2512-80ec-9a9c-c1087d6fc8fd",
+        "edited": "2026-12-15T20:09:00.000Z",
+        "kind": "photo",
+        "src": "/media/adelina-sandwich/c1087d6fc8fd.jpg",
+        "w": 1500,
+        "h": 2000,
+        "place": "any"
+      },
+      {
+        "block": "43725e57-2512-807e-a0e1-fa8af3d02a98",
+        "edited": "2026-12-15T20:20:00.000Z",
+        "kind": "photo",
+        "src": "/media/adelina-sandwich/fa8af3d02a98.webp",
+        "cutout": true,
+        "w": 1200,
+        "h": 869,
+        "caption": "Ice cream sandwich · 9cm",
+        "place": "any"
+      },
+      {
+        "block": "43725e57-2512-8037-bda0-e0f03239b39d",
+        "edited": "2026-12-15T20:20:00.000Z",
+        "kind": "photo",
+        "src": "/media/adelina-sandwich/e0f03239b39d.webp",
+        "cutout": true,
+        "w": 923,
+        "h": 1200,
+        "caption": "Paper bag · still · 15cm",
+        "place": "any"
+      },
+      {
+        "block": "43725e57-2512-800e-85d6-e535d418681e",
+        "edited": "2026-12-15T20:12:00.000Z",
+        "kind": "photo",
+        "src": "/media/adelina-sandwich/e535d418681e.jpg",
+        "w": 1317,
+        "h": 1600,
+        "place": "any"
+      },
+      {
+        "block": "43725e57-2512-80a1-a8ae-d623f0f3f7b7",
+        "edited": "2026-12-15T20:12:00.000Z",
+        "kind": "photo",
+        "src": "/media/adelina-sandwich/d623f0f3f7b7.jpg",
+        "w": 1166,
+        "h": 1618,
+        "place": "any"
+      },
+      {
+        "block": "43725e57-2512-803e-a4d6-e9327ff4062f",
+        "edited": "2026-12-15T20:12:00.000Z",
+        "kind": "photo",
+        "src": "/media/adelina-sandwich/e9327ff4062f.jpg",
+        "w": 1168,
+        "h": 1610,
+        "place": "any"
+      }
+    ],
     "gotham-pickleball": [
       {
         "block": "3f825e57-2512-8002-8b22-fcb413d71c86",
@@ -614,7 +730,7 @@
         "video": "/media/gotham-pickleball/fcb413d71c86.mp4",
         "w": 1280,
         "h": 2276,
-        "place": 9,
+        "place": "any",
         "focus": [
           0.346,
           0.03
@@ -636,8 +752,44 @@
       "text": []
     },
     "peanut-butter-dulce-de-leche": {
-      "media": [],
-      "text": []
+      "media": [
+        {
+          "block": "43725e57-2512-80c5-ace7-d27eb8825497",
+          "edited": "2026-12-15T21:47:00.000Z",
+          "kind": "photo",
+          "src": "/media/flavors/peanut-butter-dulce-de-leche/d27eb8825497.webp",
+          "cutout": true,
+          "w": 801,
+          "h": 1200,
+          "place": "any"
+        },
+        {
+          "block": "43725e57-2512-80b6-8d46-fec106440a12",
+          "edited": "2026-12-15T21:47:00.000Z",
+          "kind": "photo",
+          "src": "/media/flavors/peanut-butter-dulce-de-leche/fec106440a12.jpg",
+          "w": 1500,
+          "h": 2000,
+          "place": "any"
+        }
+      ],
+      "text": [],
+      "nutrition": {
+        "per100": {
+          "kcal": 153,
+          "fat": 6.2,
+          "sat": 3.8,
+          "carbs": 21.3,
+          "sugars": 21.1,
+          "protein": 3.8,
+          "fiber": 0.2,
+          "sodium": 3347
+        },
+        "contains": [
+          "milk"
+        ],
+        "labels": []
+      }
     },
     "passion-fruit-sorbet": {
       "media": [],
@@ -661,7 +813,18 @@
       }
     },
     "blackberry-gelato": {
-      "media": [],
+      "media": [
+        {
+          "block": "43725e57-2512-80a4-bc44-f1f21de03c7f",
+          "edited": "2026-12-15T21:28:00.000Z",
+          "kind": "photo",
+          "src": "/media/flavors/blackberry-gelato/f1f21de03c7f.webp",
+          "cutout": true,
+          "w": 1034,
+          "h": 921,
+          "place": "any"
+        }
+      ],
       "text": [],
       "nutrition": {
         "per100": {
@@ -680,8 +843,39 @@
         "labels": []
       }
     },
+    "adelina-sandwich": {
+      "media": [
+        {
+          "block": "43725e57-2512-803f-a27e-ce49e31bcd58",
+          "edited": "2026-12-15T20:32:00.000Z",
+          "kind": "photo",
+          "src": "/media/flavors/adelina-sandwich/ce49e31bcd58.webp",
+          "cutout": true,
+          "w": 1200,
+          "h": 869,
+          "caption": "Ice cream sandwich · 9cm",
+          "place": "any"
+        }
+      ],
+      "text": []
+    },
     "matcha-gelato": {
       "media": [],
+      "text": []
+    },
+    "cantaloupe-sorbet": {
+      "media": [
+        {
+          "block": "43725e57-2512-804a-962a-da439033d931",
+          "edited": "2026-12-15T21:39:00.000Z",
+          "kind": "photo",
+          "src": "/media/flavors/cantaloupe-sorbet/da439033d931.webp",
+          "cutout": true,
+          "w": 1150,
+          "h": 1200,
+          "place": "any"
+        }
+      ],
       "text": []
     },
     "chocolate": {
@@ -706,7 +900,18 @@
       }
     },
     "mascarpone-gelato": {
-      "media": [],
+      "media": [
+        {
+          "block": "43725e57-2512-8094-9c23-db8a81a0fd0a",
+          "edited": "2026-12-15T21:26:00.000Z",
+          "kind": "photo",
+          "src": "/media/flavors/mascarpone-gelato/db8a81a0fd0a.webp",
+          "cutout": true,
+          "w": 1197,
+          "h": 1200,
+          "place": "any"
+        }
+      ],
       "text": [],
       "nutrition": {
         "per100": {
@@ -748,7 +953,45 @@
       }
     },
     "rum-caramelized-banana": {
-      "media": [],
+      "media": [
+        {
+          "block": "37425e57-2512-80eb-9e09-e87249824686",
+          "edited": "2026-06-03T21:56:00.000Z",
+          "kind": "photo",
+          "src": "/media/flavors/rum-caramelized-banana/e87249824686.jpg",
+          "w": 2000,
+          "h": 1500,
+          "place": "any"
+        },
+        {
+          "block": "37425e57-2512-81f1-b30e-fd4f6f1099f3",
+          "edited": "2026-06-03T22:03:00.000Z",
+          "kind": "photo",
+          "src": "/media/flavors/rum-caramelized-banana/fd4f6f1099f3.jpg",
+          "w": 1500,
+          "h": 2000,
+          "place": "any"
+        },
+        {
+          "block": "37425e57-2512-8160-b307-d71ac719621d",
+          "edited": "2026-06-03T22:03:00.000Z",
+          "kind": "photo",
+          "src": "/media/flavors/rum-caramelized-banana/d71ac719621d.jpg",
+          "w": 1500,
+          "h": 2000,
+          "place": "any"
+        },
+        {
+          "block": "43725e57-2512-800b-85fb-cb1c2c946295",
+          "edited": "2026-12-15T21:33:00.000Z",
+          "kind": "photo",
+          "src": "/media/flavors/rum-caramelized-banana/cb1c2c946295.webp",
+          "cutout": true,
+          "w": 761,
+          "h": 1200,
+          "place": "any"
+        }
+      ],
       "text": [],
       "nutrition": {
         "per100": {

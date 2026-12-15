@@ -4,8 +4,9 @@ import { notFound } from "next/navigation";
 import { MediaFrame } from "@/components/MediaFrame";
 import { FlavorCard } from "@/components/FlavorCard";
 import { Reveal } from "@/components/Reveal";
-import { Rain } from "@/components/mood/Rain";
-import { type FlavorNutrition, cutoutsForStory, Deck, flavorMedia, flavorNutrition, flavorStory } from "@/lib/figma-photos";
+import { Pile } from "@/components/mood/Pile";
+import { photoTile } from "@/components/mood/PileTiles";
+import { type FlavorNutrition, flavorMedia, flavorNutrition, flavorStory } from "@/lib/figma-photos";
 import { gelatoColor } from "@/lib/flavor-tone";
 import { absoluteUrl, breadcrumbJsonLd, cardUrl, jsonLd, pageMetadata } from "@/lib/seo";
 import { getAllFlavors, getAllFlavorSlugs, getFlavorBySlug } from "@/lib/sanity/queries";
@@ -104,10 +105,7 @@ export default async function FlavorDetailPage({ params }: FlavorPageProps) {
               &larr; Everything I make
             </Link>
 
-            <p className="mt-8 text-small uppercase tracking-[0.02em] text-content-dim">
-              {flavor.category === "classic" ? "Classic" : "Experimental"}
-            </p>
-            <h1 className="mt-3 text-display leading-[0.95] text-balance">
+            <h1 className="mt-8 text-display leading-[0.95] text-balance">
               {flavor.name}
             </h1>
 
@@ -115,16 +113,20 @@ export default async function FlavorDetailPage({ params }: FlavorPageProps) {
               {flavor.shortDescription}
             </p>
 
-            <div className="mt-8 inline-flex items-center gap-3 border border-content/20 px-5 py-3">
-              <span className="text-small uppercase tracking-[0.02em] text-content-dim">
-                Finishing touch
-              </span>
-              <span className="text-small">{flavor.finishingTouch}</span>
-            </div>
+            {flavor.finishingTouch && (
+              <div className="mt-8 inline-flex items-center gap-3 border border-content/20 px-5 py-3">
+                <span className="text-small uppercase tracking-[0.02em] text-content-dim">
+                  Finishing touch
+                </span>
+                <span className="text-small">{flavor.finishingTouch}</span>
+              </div>
+            )}
 
-            <p className="mt-10 max-w-md leading-relaxed text-content-dim whitespace-pre-line">
-              {flavor.longDescription}
-            </p>
+            {flavor.longDescription && (
+              <p className="mt-10 max-w-md leading-relaxed text-content-dim whitespace-pre-line">
+                {flavor.longDescription}
+              </p>
+            )}
 
             {nutrition && <Nutrition facts={nutrition} />}
 
@@ -139,19 +141,18 @@ export default async function FlavorDetailPage({ params }: FlavorPageProps) {
       </section>
 
       {(story.length > 0 || rest.length > 0) && (
-        <Rain
-          seed={flavor.slug.length * 17}
-          rows={2}
-          lane={[27, 73]}
-          photos={rest}
-          placeholders={false}
-          drawn={false}
-          deck={new Deck(cutoutsForStory("", `${flavor.name} ${flavor.shortDescription}`))}
-          labels={[]}
-        >
-          {story.length > 0 && (
-            <div className="mx-auto max-w-[38ch] text-left">
-              <p className="text-small uppercase tracking-[0.02em] text-content-dim">The story</p>
+        // Its story and the rest of its photos, as a loose masonry like the home: nothing touches.
+        <div className="pt-[10vw] pb-[6vw]">
+          <Pile
+            items={[
+              ...(story.length > 0
+                ? [
+                    {
+                      key: "story",
+                      kind: "text" as const,
+                      h: 0.3 + story.reduce((h, b) => h + Math.ceil(b.text.length / 44) * 0.07 + 0.05, 0),
+                      node: (
+            <div className="max-w-[38ch] text-left">
               {story.map((block, i) =>
                 block.type === "h" ? (
                   <h2 key={i} className="mt-6 text-balance text-[clamp(2.2rem,4.6vw,3.8rem)] leading-[0.88]">
@@ -169,8 +170,14 @@ export default async function FlavorDetailPage({ params }: FlavorPageProps) {
                 ),
               )}
             </div>
-          )}
-        </Rain>
+                      ),
+                    },
+                  ]
+                : []),
+              ...rest.map((photo, i) => photoTile(photo, i)),
+            ]}
+          />
+        </div>
       )}
 
       {flavor.galleryImageUrls && flavor.galleryImageUrls.length > 0 && (
@@ -192,10 +199,7 @@ export default async function FlavorDetailPage({ params }: FlavorPageProps) {
       {more.length > 0 && (
         <section className="px-5 sm:px-8 py-20 bg-surface-soft">
           <div className="w-full">
-            <p className="text-small uppercase tracking-[0.02em] text-content-dim">
-              More flavors
-            </p>
-            <div className="mt-10 grid grid-cols-2 gap-x-6 gap-y-12 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-x-6 gap-y-12 lg:grid-cols-4">
               {more.map((f) => (
                 <FlavorCard key={f._id} flavor={f} />
               ))}

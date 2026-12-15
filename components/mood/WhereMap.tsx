@@ -51,12 +51,13 @@ export function WhereMap() {
         strokeWidth={1.5}
         strokeDasharray="4 5"
       />
-      <circle cx={bx} cy={by} r={5} className="fill-tinta" />
+      {/* The two places in the Adelina red, like the logo. */}
+      <circle cx={bx} cy={by} r={5} className="fill-cherry" />
       <text x={bx + 12} y={by + 5} className="fill-content text-[18px]" style={{ fontFamily: "var(--font-sans)" }}>
         Brooklyn
       </text>
-      <circle cx={ax} cy={ay} r={14} className="fill-none stroke-tinta" strokeWidth={1.5} />
-      <circle cx={ax} cy={ay} r={5} className="fill-surface" />
+      <circle cx={ax} cy={ay} r={14} className="fill-none stroke-cherry" strokeWidth={1.5} />
+      <circle cx={ax} cy={ay} r={5} className="fill-cherry" />
       <text x={ax + 22} y={ay + 6} className="fill-content text-[20px]" style={{ fontFamily: "var(--font-sans)" }}>
         Villa Adelina
       </text>

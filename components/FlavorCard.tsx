@@ -34,9 +34,6 @@ export function FlavorCard({ flavor, storyCount = 0 }: FlavorCardProps) {
             </p>
           )}
         </div>
-        <span className="mt-0.5 shrink-0 text-small uppercase tracking-[0.02em] text-content-dim/70">
-          {flavor.category === "classic" ? "Classic" : "Experimental"}
-        </span>
       </div>
     </Link>
   );

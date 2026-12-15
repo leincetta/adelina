@@ -292,7 +292,7 @@ export const placeholderStories: PlaceholderStory[] = [
   },
   {
     _id: "placeholder-story-sala",
-    title: "Passion Fruit and Blackberry for a Table of Strangers",
+    title: "Passion Fruit and Blackberry for Sala",
     slug: "sala",
     date: "2026-12-13",
     place: "Juliana's home, Brooklyn",

@@ -2,15 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { pageMetadata } from "@/lib/seo";
 import { siteConfig } from "@/lib/site-config";
-import type { ReactNode } from "react";
 import { Timeline, type TimelineStop } from "@/components/mood/Timeline";
 import { WhereMap } from "@/components/mood/WhereMap";
-import { NameZoom } from "@/components/mood/NameZoom";
-import { PhonePhotos, Rain } from "@/components/mood/Rain";
-import { GelatoIs, type GelatoLine } from "@/components/mood/GelatoIs";
+import type { GelatoLine } from "@/components/mood/GelatoIs";
+import { FullWord, Pile, type PileItem } from "@/components/mood/Pile";
+import { bigPartTile, cutoutTile, photoTile, videoTile, wordTile } from "@/components/mood/PileTiles";
 import { GalleryScene } from "@/components/mood/Scenes";
 import { getAllFlavors, getSiteSettings } from "@/lib/sanity/queries";
-import { allTopics, cutoutsOf, dealByWeight, dealPageMedia, Deck, flavorMedia, pageMediaAt, photosOf } from "@/lib/figma-photos";
+import { allTopics, type Asset, cutoutsOf, flavorCutout, storyCutouts, dealByWeight, dealPageMedia, flavorMedia, pageMediaAt, photosOf } from "@/lib/figma-photos";
 
 export const metadata: Metadata = pageMetadata({
   description: siteConfig.description,
@@ -36,9 +35,6 @@ const POOL = dealPageMedia("home", 1, photosOf(...TOPICS), [HISTORY, BACKGROUND,
 const OF_ME = pageMediaAt("home", ME);
 const OF_PEOPLE = pageMediaAt("home", PEOPLE);
 const ALBUM = pageMediaAt("home", HISTORY);
-const TOWN = pageMediaAt("home", BACKGROUND)[0];
-const PHOTOS = [...POOL, ...OF_ME, ...OF_PEOPLE];
-const CUTOUTS = cutoutsOf(...TOPICS, "pints");
 
 /**
  * The home page is the manifesto, then me: a few lines that hold still while
@@ -58,35 +54,33 @@ const CUTOUTS = cutoutsOf(...TOPICS, "pints");
  */
 const GELATO_IS: GelatoLine[] = [
   {
-    word: "joy.",
+    word: "joy",
     note: "Think of the last time someone handed you a cone. You were smiling before the first bite. That face is what I’m after.",
   },
   {
-    word: "memories.",
+    word: "memories",
     note: "One spoonful and you’re eight years old again, on a summer night, with the people who raised you. Everyone has a flavor that takes them somewhere.",
   },
   {
-    word: "now.",
+    word: "now",
     note: "It melts. You can’t keep it for later or leave it on a shelf. You eat it now, with whoever’s there, and I love that it makes you stop for a minute.",
   },
   {
-    word: "people.",
+    word: "people",
     note: "Put a tub in the middle of a table and watch. Spoons come out, people lean in, strangers start talking. The gelato is gone in ten minutes; the conversation isn’t.",
   },
   {
-    word: "food.",
+    word: "food",
     note: "Not candy. If it’s lemon, it should taste like a lemon. Fruit first, real milk, only the sugar it needs. Something I’d make for my own family.",
   },
   {
-    word: "home.",
-    note: "That’s why I’m not opening a shop. A shop waits for you to come in. I’d rather come to you: your kitchen, your birthday, your Sunday lunch. I bring the gelato, and we make the story together.",
+    word: "home",
+    note: "Adelina is not an ice cream shop. A shop waits for you to come in. I’d rather come to you: your kitchen, your birthday, your Sunday lunch. I bring the gelato, and we make the story together.",
   },
 ];
 
 /** Screens each GELATO word lasts: keep in step with BLOCK in GelatoIs (a client file, so its values can't be imported here). */
 const SCREENS_PER_WORD = 1.6;
-/** Rows for a rain beside a lane: about one and a half photos a row, never fewer than `least`. */
-const rowsFor = (photos: unknown[], least = 2) => Math.max(least, Math.ceil(photos.length / 1.5));
 /** Screens a rain beside a lane lasts, from its rows (as Rain sizes itself). */
 const laneScreens = (rows: number) => rows * 0.45 + 0.6;
 // The rains that take from the pool, each weighted by how long it lasts. "Me"
@@ -98,12 +92,10 @@ const TAKERS = [
   ...(OF_PEOPLE.length ? [] : [{ key: "people", screens: laneScreens(2) }]),
   { key: "next", screens: laneScreens(3) },
 ];
-const DEALT = dealByWeight(POOL, TAKERS.map((t) => t.screens));
-/** The opening's photos for phones: a few after GELATO and after each word. */
-const PHONE_OPENING = ((all) => {
-  const groups = GELATO_IS.length + 1;
-  return Array.from({ length: groups }, (_, g) => all.filter((_, i) => i % groups === g));
-})(DEALT[0] ?? []);
+// The Blackberry close-up goes with FOOD, not near the end: the page already ends on a scoop of Blackberry.
+const BLACKBERRY = "fc036563d47c";
+const isBlackberry = (a: Asset) => a.src.includes(BLACKBERRY);
+const DEALT = dealByWeight(POOL.filter((a) => !isBlackberry(a)), TAKERS.map((t) => t.screens));
 const share = (key: string) => DEALT[TAKERS.findIndex((t) => t.key === key)] ?? [];
 const RAIN = {
   gelato: share("gelato"),
@@ -171,114 +163,74 @@ const ABOUT_WHY: string[] = [
   "Gelato is the excuse. The point is being together, and making a little joy while we’re at it.",
 ];
 
-function Slot({ name, hint }: { name: string; hint: string }) {
-  if (process.env.NODE_ENV !== "development") return null;
-  return (
-    <div className="mt-6 border border-dashed border-content/30 p-6 text-small text-content-dim">
-      {hint} Add it to <code>{name}</code> in <code>app/(site)/page.tsx</code>. This box only shows in development.
-    </div>
-  );
-}
+/** What GELATO's words and their photos make: each word, then its share of the opening's photos. */
+const OPENING = ((all) => {
+  const groups = GELATO_IS.length;
+  const food = GELATO_IS.findIndex((line) => line.word === "food");
+  return GELATO_IS.map((_, g) => [...all.filter((_, i) => i % groups === g), ...(g === food ? POOL.filter(isBlackberry) : [])]);
+})(DEALT[0] ?? []);
 
-/** Kicker, heading and paragraphs, held still in the rain's clear lane: on the cream, no box. */
-function Part({ kicker, title, body, tilt = -4, children }: { kicker: string; title: string; body: string[]; tilt?: number; children?: ReactNode }) {
-  return (
-    <div className="mx-auto max-w-[38ch] text-left">
-      <p className="text-small uppercase tracking-[0.02em] text-content-dim">{kicker}</p>
-      {/* Tilted a little, as the titles on Stories and Flavors are; the paragraphs stay straight to read. */}
-      <h2 className="mt-3 origin-left text-balance text-[clamp(2.2rem,4.6vw,3.8rem)] leading-[0.88]" style={{ transform: `rotate(${tilt}deg)` }}>
-        {title}
-      </h2>
-      {body.map((p, i) => (
-        <p key={i} className="mt-5 text-body">
-          {p}
-        </p>
-      ))}
-      {children}
-    </div>
-  );
-}
-
-/** The clear lane down the middle of every part of the page: the words sit here, the photos and fruit drift on both sides, so nothing ever passes over or behind text. */
-const LANE: [number, number] = [27, 73];
-
-const LABELS = [
-  "Two spoons, one cup",
-  "Someone mid-laugh",
-  "A cone, melting",
-  "Hands passing a pint",
-  "A stoop at dusk",
-  "A kid with a scoop",
-  "A long table",
-  "The first bite",
-  "Pints on ice",
-  "A toast",
-  "The lemon tree",
-  "Sticky fingers",
-  "Strangers, talking",
-  "The last spoonful",
-];
-
-// From a tablet up, each line keeps inside the lane (44vw of its 46): the photos fall only beside it.
-const LINE = "max-w-[14ch] md:max-w-[44vw] text-balance text-display leading-[0.86]";
-
-export default async function HomePage() {
+export default async function HomePage({ searchParams }: { searchParams: Promise<{ hero?: string }> }) {
+  // To compare (2026-12-15): ?hero=tile puts the video in the pile, as its first tile, instead of behind GELATO.
+  const tile = (await searchParams).hero === "tile";
   const [settings, flavors] = await Promise.all([getSiteSettings(), getAllFlavors()]);
-  // One deck for the whole page: every fruit falls once before any falls again.
-  const deck = new Deck(CUTOUTS);
+  // Cut-outs on bright circles, mixed in among the photo rectangles: one after every third photo.
+  const cutouts = [...storyCutouts("adelina-sandwich"), ...cutoutsOf("vibe")].filter(
+    // Not small things that come by the handful (pistachios, blackberries): a whole circle of one is a giant.
+    (c) => !c.tags.includes("many"),
+  );
+  let n = 0;
+  let c = 0;
+  const photos = (list: Asset[]) =>
+    list
+      .filter((p) => p.src && !p.cutout)
+      .flatMap((p) => {
+        const tile = photoTile(p, n++);
+        return n % 3 === 0 && cutouts.length ? [tile, cutoutTile(cutouts[c % cutouts.length], c++)] : [tile];
+      });
+
+  // Everything after GELATO, in reading order: the pile deals it across the columns.
+  const opening: PileItem[] = [
+    ...(tile ? [videoTile("/video/gelato.mp4", "/video/gelato.jpg")] : []),
+    ...GELATO_IS.flatMap((line, i) => [wordTile(line.word, line.note), ...photos(OPENING[i])]),
+    bigPartTile("who", settings.chefName.split(" ")[0], ABOUT_WHO),
+    ...photos(RAIN.me),
+  ];
+  const argentina: PileItem[] = [
+    bigPartTile("argentina", "Helado", ABOUT_ARGENTINA),
+    ...photos(RAIN.argentina),
+  ];
+  const closing: PileItem[] = [
+    bigPartTile("why", "No shelves", ABOUT_WHY),
+    ...photos(RAIN.people),
+    ...photos(RAIN.next),
+  ];
+
+  // The page ends on a scoop of Blackberry: its own cut-out, from its recipe page.
+  const lastScoop = flavorCutout("blackberry-gelato");
 
   return (
     <div className="overflow-x-clip">
-      {/* The site opens on the word GELATO and nothing before it. */}
+      {/* The site opens on the word GELATO over the whole screen of gelato being made: the only thing on the page that big. */}
       <h1 className="sr-only">Gelato</h1>
-      {/* GELATO as wide as the screen, then one big word after another, each
-          pushed off the top by the next as you scroll, with the photos falling
-          down the sides the whole way: the middle stays clear, so every word
-          and its paragraph can breathe. */}
-      <Rain photos={RAIN.gelato} placeholders={!PHOTOS.length} deck={deck} seed={7} rows={rowsFor(RAIN.gelato)} lane={LANE} labels={LABELS} extraFruit={1.5} flow phonePhotos={false}>
-        {/* On a phone, the opening's photos come a few at a time between the words. */}
-        <GelatoIs lines={GELATO_IS} between={PHONE_OPENING.map((group, i) => <PhonePhotos key={i} photos={group} seed={7 + i} />)} />
-      </Rain>
+      {tile ? <FullWord text="Gelato!" /> : <FullWord text="Gelato!" video="/video/gelato.mp4" poster="/video/gelato.jpg" />}
 
-      {/* Pictures of me, if Notion has them; until then its share of the rest. */}
-      <Rain
-        photos={RAIN.me}
-        placeholders={!PHOTOS.length}
-        deck={deck}
-        seed={31}
-        rows={rowsFor(RAIN.me)}
-        lane={LANE}
-        labels={LABELS} extraFruit={1.5}
-      >
-        <Part kicker="Who I am" title={`Hi, I’m ${settings.chefName.split(" ")[0]}.`} body={ABOUT_WHO}>
-          {ABOUT_WHO.length === 0 && <Slot name="ABOUT_WHO" hint="A short bio: who you are, where you’re from, how gelato started." />}
-        </Part>
-      </Rain>
-
-      {/* The origin: the rain stops, the screen zooms through the town's name into
-          the town, then a timeline you scroll through sideways, starting with
-          where it is in the world; then today's rain comes back. */}
-      <div className="night relative z-20" data-header-tone="light">
-        {TOWN ? (
-          <NameZoom photo={TOWN} kicker="Where the name comes from">
-            <Timeline stops={STOPS} />
-          </NameZoom>
-        ) : (
-          <Timeline stops={STOPS} />
-        )}
+      {/* Then everything else falls into place: words, photos and the parts about me, never touching. A breath after the video first. */}
+      <div className={tile ? undefined : "mt-[10vw] md:mt-[6vw]"}>
+        <Pile items={opening} />
       </div>
 
-      <Rain photos={RAIN.argentina} placeholders={!PHOTOS.length} deck={deck} seed={83} rows={rowsFor(RAIN.argentina)} lane={LANE} labels={LABELS} extraFruit={1.5}>
-        <Part kicker="Gelato in Argentina" title="Helado, Argentine style." body={ABOUT_ARGENTINA} tilt={3.5}>
-          {ABOUT_ARGENTINA.length === 0 && (
-            <Slot name="ABOUT_ARGENTINA" hint="The gelato culture you grew up with: the heladerías, the flavors, how it’s shared." />
-          )}
-        </Part>
-      </Rain>
+      {/* The origin: one sideways ride, the huge line about Villa Adelina pulling the timeline in after it, on the same line. */}
+      <div className="night relative z-20 mt-[12vw]" data-header-tone="light">
+        <Timeline line="It all started in Villa Adelina" stops={STOPS} />
+      </div>
+
+      <div className="mt-[12vw]">
+        <Pile items={argentina} />
+      </div>
 
       {/* Every flavor so far, sliding sideways as you scroll down. */}
       <GalleryScene
-        kicker="What I make"
         title="Everything I’ve churned so far."
         items={flavors.map((flavor) => ({
           label: flavor.name,
@@ -288,41 +240,56 @@ export default async function HomePage() {
         }))}
       />
 
-      {/* People together around the gelato, if Notion has them; until then its share of the rest. */}
-      <Rain photos={RAIN.people} placeholders={!PHOTOS.length} deck={deck} seed={109} rows={rowsFor(RAIN.people)} lane={LANE} labels={LABELS} extraFruit={1.5}>
-        <Part kicker="Why I do this" title="People, not shelves." body={ABOUT_WHY}>
-          {ABOUT_WHY.length === 0 && <Slot name="ABOUT_WHY" hint="Why you make gelato: being a kid again, bringing people together." />}
-        </Part>
-      </Rain>
+      <div className="mt-[12vw]">
+        <Pile items={closing} />
+      </div>
 
-      <Rain photos={RAIN.next} placeholders={!PHOTOS.length} deck={deck} seed={256} rows={rowsFor(RAIN.next, 3)} lane={LANE} labels={LABELS} extraFruit={1.5}>
-        <h2 className={LINE}>The next scoop could be yours.</h2>
-        <div className="mt-10 flex flex-wrap justify-center gap-4">
-          <Link
-            href="/book"
-            className="bg-tinta px-8 py-4 text-small uppercase tracking-[0.02em] text-crema transition-colors hover:opacity-80"
-          >
-            Plan your gelato
-          </Link>
-          {siteConfig.shopOpen && (
-            <Link
-              href="/shop"
-              className="border border-tinta bg-surface px-8 py-4 text-small uppercase tracking-[0.02em] transition-colors hover:bg-tinta hover:text-crema"
-            >
-              Get a pint
-            </Link>
-          )}
+      {/* The call to action: the last thing on the page, the biggest words after GELATO, and at its right a scoop of
+          Blackberry resting on the floor (the bottom of the screen), so the page ends on a scoop. */}
+      <section className="relative mt-[14vw] flex min-h-svh flex-col overflow-hidden px-6 sm:px-10 md:px-[5vw] lg:justify-center">
+        <div className="relative z-10">
+          <h2 className="max-w-[14ch] text-balance uppercase leading-[0.85] tracking-[-0.02em] text-[clamp(3.6rem,11vw,13rem)] lg:max-w-[9ch] lg:text-[clamp(5rem,9vw,11rem)]">
+            The next scoop could be yours
+          </h2>
+          <NextLinks />
         </div>
-        <p className="mt-8 flex flex-wrap justify-center gap-x-6 text-small uppercase tracking-[0.02em]">
-          <Link href="/stories" className="underline underline-offset-4 hover:opacity-60">
-            Read the stories &rarr;
-          </Link>
-          <Link href="/flavors" className="underline underline-offset-4 hover:opacity-60">
-            See the flavors &rarr;
-          </Link>
-        </p>
-      </Rain>
-
+        {lastScoop && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={lastScoop.src}
+            alt="A bowl of Blackberry gelato with blackberries on top"
+            className="ml-auto mt-auto w-[82vw] max-w-[34rem] translate-y-[6%] pt-12 lg:absolute lg:right-[3vw] lg:bottom-0 lg:w-[min(36vw,42rem)] lg:max-w-none lg:pt-0"
+          />
+        )}
+      </section>
     </div>
+  );
+}
+
+function NextLinks() {
+  return (
+    <>
+      <div className="mt-12 flex flex-wrap gap-4 md:mt-16">
+        <Link href="/book" className="bg-tinta px-8 py-4 text-small uppercase tracking-[0.02em] text-crema transition-colors hover:opacity-80">
+          Plan your gelato
+        </Link>
+        {siteConfig.shopOpen && (
+          <Link
+            href="/shop"
+            className="border border-tinta bg-surface px-8 py-4 text-small uppercase tracking-[0.02em] transition-colors hover:bg-tinta hover:text-crema"
+          >
+            Get a pint
+          </Link>
+        )}
+      </div>
+      <p className="mt-6 flex flex-wrap gap-x-6 text-small uppercase tracking-[0.02em]">
+        <Link href="/stories" className="underline underline-offset-4 hover:opacity-60">
+          Read the stories &rarr;
+        </Link>
+        <Link href="/flavors" className="underline underline-offset-4 hover:opacity-60">
+          See the flavors &rarr;
+        </Link>
+      </p>
+    </>
   );
 }

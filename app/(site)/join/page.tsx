@@ -25,10 +25,7 @@ export default function JoinPage() {
     <div className="min-h-[100svh] flex items-center pt-24 pb-16 px-5 sm:px-8">
       <div className="mx-auto max-w-md w-full text-center">
         <Reveal>
-          <p className="text-small uppercase tracking-[0.02em] text-content-dim">
-            Adelina Pint Club
-          </p>
-          <h1 className="mt-3 text-display leading-none text-balance">
+          <h1 className="text-display leading-none text-balance">
             Free to join. First to know.
           </h1>
           <p className="mt-5 text-content-dim">

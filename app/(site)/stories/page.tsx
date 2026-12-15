@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo";
 import { StoryScatter } from "@/components/mood/StoryScatter";
-import { cutoutsForStory, cutoutWidth, Picker, photosOf } from "@/lib/figma-photos";
+import { cutoutsForStory, fruitOnCircle, Picker, photosOf, ratioOf } from "@/lib/figma-photos";
 import { storyFruitText, storyWhen } from "@/lib/story-theme";
 import { getAllStories } from "@/lib/sanity/queries";
 
@@ -14,10 +14,9 @@ export const metadata: Metadata = pageMetadata({
 });
 
 /**
- * The stories, newest first, as prints scattered on a table: just the photo,
- * the date and the title, drifting as you scroll like the home. Rest on one
- * and it lifts to fill the screen; click to go in, where the story rains with
- * its own photos and fruit.
+ * The stories, newest first, as a loose masonry: each its photo in its own
+ * shape (or a block of a gelato color), the date and the title under it.
+ * Click one to go in.
  */
 export default async function StoriesPage() {
   const stories = await getAllStories();
@@ -30,12 +29,15 @@ export default async function StoriesPage() {
           // One of the story's own fruit, and only a single piece (not a handful of berries).
           const fruit = cutoutsForStory(story.slug, storyFruitText(story)).find((c) => !c.tags.includes("many")) ??
             cutoutsForStory(story.slug, storyFruitText(story))[0];
+          const lead = new Picker(photosOf(story.slug)).first();
           return {
             href: `/stories/${story.slug}`,
             title: story.title,
             date: storyWhen(story),
-            src: new Picker(photosOf(story.slug)).first()?.src,
-            fruit: fruit ? { src: fruit.src, width: cutoutWidth(fruit) ?? "6rem" } : undefined,
+            src: lead?.src,
+            ratio: lead ? ratioOf(lead) : undefined,
+            focus: lead?.focus,
+            fruit: fruit ? fruitOnCircle(fruit, cutoutsForStory(story.slug, storyFruitText(story))) : undefined,
           };
         })}
       />

@@ -3,17 +3,8 @@ import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { BookingForm } from "@/components/BookingForm";
 import { Reveal } from "@/components/Reveal";
-import { Motion } from "@/components/mood/Motion";
-import { Rain } from "@/components/mood/Rain";
-import {
-  cutoutsOf,
-  cutoutWidth,
-  Deck,
-  fruitOf,
-  photosOf,
-} from "@/lib/figma-photos";
 import { siteConfig } from "@/lib/site-config";
-import { getAllFlavors, getAllStories } from "@/lib/sanity/queries";
+import { getAllFlavors } from "@/lib/sanity/queries";
 
 export const metadata: Metadata = pageMetadata({
   title: "Gelato for your event",
@@ -43,62 +34,24 @@ interface BookPageProps {
 }
 
 export default async function BookPage({ searchParams }: BookPageProps) {
-  const [flavors, stories, { flavor }] = await Promise.all([
-    getAllFlavors(),
-    getAllStories(),
-    searchParams,
-  ]);
+  const [flavors, { flavor }] = await Promise.all([getAllFlavors(), searchParams]);
   const initialFlavors =
     flavor === undefined ? [] : Array.isArray(flavor) ? flavor : [flavor];
 
-  // The stories so far, raining around the opening line: every one started with someone's occasion.
-  const photos = stories.flatMap((s) => photosOf(s.slug));
-  // Two different single fruits for the margins beside the form.
-  const pool = cutoutsOf("vibe").filter(
-    (c) => !c.tags.includes("many") && !c.tags.includes("still"),
-  );
-  const margin = pool
-    .filter((c, i) => pool.findIndex((o) => fruitOf(o) === fruitOf(c)) === i)
-    .slice(2, 4);
-
   return (
     <div className="overflow-x-clip pb-16">
-      <Rain
-        seed={41}
-        rows={2}
-        photos={photos}
-        deck={new Deck(pool.filter((c) => !margin.includes(c)))}
-        drawn={false}
-        labels={stories.slice(0, 6).map((s) => s.title)}
-      >
-        <p className="text-small uppercase tracking-[0.02em] text-content-dim">
-          Gelato for your event
-        </p>
-        <h1 className="mx-auto mt-4 max-w-[13ch] text-balance text-display leading-[0.86]">
+      <header className="px-6 pt-36 pb-[8vw] text-center sm:px-10 md:pt-44">
+        <h1 className="mx-auto max-w-[13ch] text-balance text-display leading-[0.86]">
           Every story needs an excuse.
         </h1>
         <p className="mx-auto mt-6 max-w-[34ch] text-body">
           A birthday. A dinner at home. A night at your café. Every story on
           this site started with someone who had an occasion. Tell me yours.
         </p>
-      </Rain>
+      </header>
 
       <div className="relative z-40 px-5 sm:px-8">
         <div className="relative mx-auto max-w-3xl">
-          {/* Fruit drifting in the margins, pinned outside the column so it never crosses the words or the form. */}
-          {margin.map((c, i) => (
-            <Motion
-              key={c.src}
-              effect="drift"
-              speed={i ? -0.7 : 0.5}
-              rotate={i ? 16 : -12}
-              className={`pointer-events-none absolute hidden xl:block ${i ? "left-[calc(100%+3rem)] top-[45%]" : "right-[calc(100%+3rem)] top-[18%]"}`}
-              style={{ width: cutoutWidth(c) ?? "7rem" }}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element -- a transparent cut-out */}
-              <img src={c.src} alt="" aria-hidden className="w-full" />
-            </Motion>
-          ))}
 
           <Reveal>
             {/* Not a row of boxes: each step a little further down and across, like notes on a table. */}

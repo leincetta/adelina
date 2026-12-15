@@ -123,8 +123,12 @@ const text = (prop: Json): string | undefined => plain(prop?.rich_text ?? prop?.
 // ---------------------------------------------------------------------------
 
 /** Headings on a story page that aren't chapters. */
-const SECTIONS: Record<string, "with" | "inside" | "notes"> = {
+const SECTIONS: Record<string, "with" | "inside" | "notes" | "media"> = {
   with: "with",
+  // Where the photos and videos go (scripts/notion-media.mjs reads them): no words from it.
+  media: "media",
+  photos: "media",
+  fotos: "media",
   "what’s inside": "inside",
   "what's inside": "inside",
   "flavor notes": "notes",
@@ -155,7 +159,7 @@ async function storyBody(pageId: string) {
   const inside: NotionStory["inside"] = [];
   const flavorNotes: Record<string, string> = {};
   const chapters: StoryChapter[] = [];
-  let section: "with" | "inside" | "notes" | "chapter" | null = null;
+  let section: "with" | "inside" | "notes" | "media" | "chapter" | null = null;
 
   for (const b of await children(pageId)) {
     if (b.type === "heading_1" || b.type === "heading_2" || b.type === "heading_3") {
@@ -170,7 +174,7 @@ async function storyBody(pageId: string) {
       }
       continue;
     }
-    if (b.type === "callout") continue; // notes to self
+    if (b.type === "callout" || section === "media") continue; // notes to self, and the media section
     const rich = b[b.type]?.rich_text;
     if (!rich) continue;
     if (section === "chapter") {

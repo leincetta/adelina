@@ -6,9 +6,9 @@ import { track } from "@/components/mood/Motion";
 import type { Asset } from "@/lib/figma-photos";
 
 export interface TimelineStop {
-  /** The short mark on the timeline: "1909", "Today". */
+  /** A short name for the stop: "1909", "Today" (not shown). */
   when: string;
-  /** A longer label above the paragraph, if the mark is too short: "Tuy, 1925 → Villa Adelina". */
+  /** A longer name for the stop ("Tuy, 1925 → Villa Adelina"); no longer shown over the paragraph. */
   label?: string;
   text: string[];
   photo?: Asset;
@@ -17,10 +17,14 @@ export interface TimelineStop {
 }
 
 /**
- * The origin part of the home as a timeline you scroll through sideways: the
- * page holds still while scrolling down slides the stops
- * past from right to left, each a photo (or the map) beside its paragraph,
- * with a line along the bottom marking the dates and how far along you are.
+ * The origin part of the home, as one sideways ride. First one line, "It all
+ * started in Villa Adelina", in uppercase so huge it can't be read at once; the
+ * page holds still while scrolling down slides it across, and right after its
+ * last word the timeline's stops follow on the same strip, dragged along with
+ * it: each a photo (or the map) beside its paragraph.
+ *
+ * It starts like the rest of the page, dark type on the cream; as the line
+ * slides the cream goes dark and the type light, so the stops arrive on black.
  *
  * Photos as they are, no frame, no filter; the words are always beside the
  * picture, never on it.
@@ -28,37 +32,94 @@ export interface TimelineStop {
 
 const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
 
-export function Timeline({ stops }: { stops: TimelineStop[] }) {
+type RGB = [number, number, number];
+/** The site's cream and its type, then the night's black. */
+const CREAM: RGB = [246, 240, 229];
+const INK: RGB = [36, 27, 20];
+const BLACK: RGB = [0, 0, 0];
+const mix = (a: RGB, b: RGB, t: number) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(" ")})`;
+/** Slow in, slow out. */
+const ease = (t: number) => t * t * (3 - 2 * t);
+
+export function Timeline({ stops, line }: { stops: TimelineStop[]; line?: string }) {
   const section = useRef<HTMLElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
   const rail = useRef<HTMLDivElement>(null);
-  const fill = useRef<HTMLDivElement>(null);
-  const marks = useRef<(HTMLLIElement | null)[]>([]);
+  const words = useRef<HTMLHeadingElement>(null);
+  const first = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const el = section.current;
     const strip = rail.current;
     if (!el || !strip) return;
-    return track(el, (_p, rect, vh) => {
-      const run = rect.height - vh;
-      const p = run > 0 ? clamp01(-rect.top / run) : 0;
-      const travel = Math.max(0, strip.scrollWidth - window.innerWidth);
-      strip.style.transform = `translate3d(${-p * travel}px, 0, 0)`;
-      if (fill.current) fill.current.style.transform = `scaleX(${p})`;
-      const at = Math.round(p * (stops.length - 1));
-      marks.current.forEach((m, i) => m && (m.style.opacity = i === at ? "1" : "0.4"));
+    // How far the strip slides: its width past the screen's. The scroll it takes is as long as that.
+    let travel = 0;
+    let lineTravel = 0;
+    // After the last stop, a little more scroll where nothing moves and the black turns back to the cream.
+    let settle = 0;
+    const measure = () => {
+      travel = Math.max(0, strip.scrollWidth - window.innerWidth);
+      // Where the stops take over: when the first one has come in from the right.
+      lineTravel = first.current ? Math.min(travel, Math.max(0, first.current.offsetLeft - window.innerWidth * 0.08)) : 0;
+      settle = line ? window.innerHeight * 0.7 : 0;
+      el.style.height = `${travel + settle + window.innerHeight}px`;
+    };
+    measure();
+    document.fonts.ready.then(measure);
+    window.addEventListener("resize", measure);
+    const stop = track(el, (_p, rect, vh) => {
+      const run = Math.max(0, rect.height - vh);
+      const scrolled = Math.min(run, Math.max(0, -rect.top));
+      const x = Math.min(travel, scrolled);
+      strip.style.transform = `translate3d(${-x}px, 0, 0)`;
+      const screen = panel.current;
+      if (line && screen && words.current) {
+        // In: the colors turn while the line goes by, done before the first stop arrives.
+        const into = ease(clamp01((x / Math.max(1, lineTravel) - 0.1) / 0.7));
+        // Out: once the last stop has stopped, they turn back.
+        const out = settle > 0 ? ease(clamp01((scrolled - travel) / settle)) : 0;
+        const t = into * (1 - out);
+        screen.style.backgroundColor = mix(CREAM, BLACK, t);
+        // The type turns faster, around the middle of the background's turn, so the two are only the same gray for a moment.
+        const type = ease(clamp01((t - 0.4) / 0.2));
+        words.current.style.color = mix(INK, CREAM, type);
+        screen.style.color = mix(INK, CREAM, type);
+        screen.style.setProperty("--color-content", mix(INK, CREAM, type));
+        screen.style.setProperty("--color-content-dim", mix([107, 95, 82], [160, 156, 150], type));
+      }
     });
-  }, [stops.length]);
+    return () => {
+      stop();
+      window.removeEventListener("resize", measure);
+    };
+  }, [line]);
 
   return (
-    // Transparent: on the home it plays over the darkened town photo.
-    <section ref={section} className="relative" style={{ height: `${(stops.length * 0.9 + 1) * 100}svh` }}>
-      <div className="sticky top-0 flex h-svh flex-col overflow-hidden">
+    <section ref={section} className="relative" style={{ height: `${(stops.length * 0.9 + 3) * 100}svh` }}>
+      <div
+        ref={panel}
+        className="sticky top-0 flex h-svh flex-col overflow-hidden"
+        style={line ? { backgroundColor: mix(CREAM, BLACK, 0) } : undefined}
+      >
         <div aria-hidden className="grain-overlay" style={{ inset: "-10%" }} />
 
         <div className="relative flex min-h-0 flex-1 items-center">
-          <div ref={rail} className="flex w-max items-center gap-[8vw] pl-[8vw] pr-[12vw] will-change-transform">
+          <div ref={rail} className="flex w-max items-center gap-[8vw] pl-[6vw] pr-[12vw] will-change-transform">
+            {line && (
+              <h2
+                ref={words}
+                className="shrink-0 whitespace-nowrap uppercase leading-[0.85] tracking-[-0.02em]"
+                style={{ fontSize: "min(28svh, 20vw)", color: mix(INK, CREAM, 0) }}
+              >
+                {line}
+              </h2>
+            )}
             {stops.map((stop, i) => (
-              <article key={i} className="grid w-[84vw] items-center gap-6 md:w-[min(72vw,68rem)] md:grid-cols-[1.1fr_1fr] md:gap-12">
+              <article
+                key={i}
+                ref={i === 0 ? first : undefined}
+                className="grid w-[84vw] shrink-0 items-center gap-6 md:w-[min(72vw,68rem)] md:grid-cols-[1.1fr_1fr] md:gap-12"
+              >
                 <div className="flex max-h-[46svh] justify-center md:max-h-[62svh]">
                   {stop.visual ??
                     (stop.photo && (
@@ -71,14 +132,14 @@ export function Timeline({ stops }: { stops: TimelineStop[] }) {
                           sizes="(min-width: 768px) 38vw, 84vw"
                           className="max-h-[40svh] w-auto object-contain md:max-h-[56svh]"
                         />
-                        {stop.photo.caption && <figcaption className="mt-3 max-w-[40ch] text-small">{stop.photo.caption}</figcaption>}
+                        {stop.photo.caption && <figcaption className="mt-3 max-w-[40ch] text-small text-content-dim">{stop.photo.caption}</figcaption>}
                       </figure>
                     ))}
                 </div>
                 <div className="max-w-[38ch]">
-                  <p className="text-small uppercase tracking-[0.02em] text-content-dim">{stop.label ?? stop.when}</p>
+                  {/* Just the words: the date is on the line below, no label over them. */}
                   {stop.text.map((p, j) => (
-                    <p key={j} className="mt-4 text-body">
+                    <p key={j} className={`text-body ${j ? "mt-4" : ""}`}>
                       {p}
                     </p>
                   ))}
@@ -88,25 +149,6 @@ export function Timeline({ stops }: { stops: TimelineStop[] }) {
           </div>
         </div>
 
-        {/* The timeline itself: the dates, and a line filling as you go. */}
-        <div className="relative px-5 pb-[9svh] sm:px-8">
-          <ol className="flex justify-between text-small uppercase tracking-[0.02em]">
-            {stops.map((stop, i) => (
-              <li
-                key={i}
-                ref={(el) => {
-                  marks.current[i] = el;
-                }}
-                className="opacity-40 transition-opacity"
-              >
-                {stop.when}
-              </li>
-            ))}
-          </ol>
-          <div className="mt-3 h-px bg-tinta/20">
-            <div ref={fill} className="h-px origin-left scale-x-0 bg-tinta" />
-          </div>
-        </div>
       </div>
     </section>
   );

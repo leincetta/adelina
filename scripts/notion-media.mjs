@@ -18,15 +18,15 @@
 // media above the first goes anywhere.
 //
 // Flavors: each flavor in "Recipes" with Website ticked is one page holding
-// everything: the recipe, the photos and the story. Only what sits under a
-// heading called "Website" is public, up to the next heading of the same or a
-// higher level (for a toggle heading, what's inside it): its words (the
-// flavor's story) and its photos and videos go on the flavor's page. Everything
-// else on the page stays private, and callouts are notes to self even inside
-// the Website section.
+// everything: the recipe, the photos and the story. Only two sections are
+// public: what sits under "## Story" (the flavor's words) and under "## Assets"
+// (its photos and videos), each up to the next heading of the same or a higher
+// level (for a toggle heading, what's inside it). Everything else on the page
+// (the "## Recipe (1 kg)" section above them) stays private, and callouts are
+// notes to self even inside the public sections.
 //
 // The recipe's formula (the first JSON formula or Ingredient/grams table on the
-// recipe page, outside the Website section) is read only to work out the
+// recipe page, outside the public sections) is read only to work out the
 // nutrition per 100 g and the Vegan / Lactose-free labels
 // (scripts/nutrition.mjs). Only those totals are written; the formula itself
 // never leaves Notion.
@@ -51,6 +51,7 @@
 // Notion's own file links expire after an hour, which is why the files are
 // copied rather than linked.
 import { execFile } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -72,7 +73,9 @@ const FLAVOR_DIR = "flavors";
 const KEY = process.env.NOTION_API_KEY;
 
 /** Headings on a story page that aren't chapters: media under them goes anywhere in the story. */
-const NOT_CHAPTERS = ["with", "what’s inside", "what's inside", "flavor notes"];
+/** Headings that only say where the photos and videos go. */
+const MEDIA_HEADINGS = ["media", "photos", "fotos"];
+const NOT_CHAPTERS = ["with", "what’s inside", "what's inside", "flavor notes", ...MEDIA_HEADINGS];
 /** Videos are cut to this, so a page never loads a long film. */
 const MAX_SECONDS = 15;
 /** Bump when the video treatment changes, so every video is made again. */
@@ -113,12 +116,27 @@ async function publishedStories() {
     });
     for (const row of page.results) {
       const slug = plain(row.properties.Slug?.rich_text);
-      if (slug) stories.push({ slug, id: row.id, title: plain(row.properties.Name?.title) });
+      if (slug) stories.push({ slug, id: row.id, title: plain(row.properties.Name?.title), featured: featuredOf(row) });
       else console.warn(`  skipped "${plain(row.properties.Name?.title)}": it has no Slug`);
     }
     cursor = page.has_more ? page.next_cursor : undefined;
   } while (cursor);
   return stories;
+}
+
+/**
+ * The row's "Featured photo" (a files property on Stories and Recipes): the one
+ * photo shown first, as the cover in grids and first on the page. Media with
+ * place "featured", or null when it's empty. A new upload has a new file path,
+ * so the path is what tells whether it changed.
+ */
+function featuredOf(row) {
+  const f = row.properties["Featured photo"]?.files?.[0];
+  const url = f && (f.type === "file" ? f.file.url : f.external?.url);
+  if (!url) return null;
+  const key = new URL(url).pathname;
+  const id = `featured-${createHash("sha1").update(key).digest("hex").slice(0, 12)}`;
+  return { id, kind: "photo", url, caption: "", edited: key, place: "featured" };
 }
 
 /** Every flavor with Website ticked: its slug and page id. */
@@ -132,7 +150,7 @@ async function websiteFlavors() {
     });
     for (const row of page.results) {
       const slug = plain(row.properties.Slug?.rich_text);
-      if (slug) flavors.push({ slug, id: row.id });
+      if (slug) flavors.push({ slug, id: row.id, featured: featuredOf(row) });
       else console.warn(`  skipped flavor "${plain(row.properties.Name?.title)}": it has no Slug`);
     }
     cursor = page.has_more ? page.next_cursor : undefined;
@@ -143,63 +161,80 @@ async function websiteFlavors() {
 const TEXT_BLOCKS = { paragraph: "p", heading_1: "h", heading_2: "h", heading_3: "h", quote: "quote", bulleted_list_item: "li", numbered_list_item: "li" };
 
 const HEADINGS = { heading_1: 1, heading_2: 2, heading_3: 3, heading_4: 4 };
-const isWebsite = (title) => title.trim().toLowerCase() === "website";
+/**
+ * A recipe page's public sections. The format (agreed with Leandro, Dec 15):
+ * "## Recipe (1 kg)" (private), then "## Story" (the flavor's words) and
+ * "## Assets" (its photos and videos).
+ */
+const STORY = "story";
+const ASSETS = "assets";
+
+const titleOf = (b) => (HEADINGS[b.type] ? plain(b[b.type].rich_text).trim().toLowerCase() : "");
 
 /**
- * Where a recipe page's public part is: the blocks under its "Website" heading,
- * up to the next heading of the same or a higher level. A toggle heading holds
- * its section inside it. Null when the page has no Website heading.
+ * The blocks under one heading, up to the next heading of the same or a higher
+ * level. A toggle heading holds its section inside it.
  */
-function websiteSection(top) {
-  const at = top.findIndex((b) => HEADINGS[b.type] && isWebsite(plain(b[b.type].rich_text)));
-  if (at < 0) return null;
+function sectionAt(top, at) {
   const heading = top[at];
-  if (heading[heading.type].is_toggleable) return { heading, blocks: [], inside: true };
+  if (heading[heading.type].is_toggleable) return { name: titleOf(heading), heading, blocks: [], inside: true };
   const level = HEADINGS[heading.type];
   const blocks = [];
   for (const b of top.slice(at + 1)) {
     if (HEADINGS[b.type] && HEADINGS[b.type] <= level) break;
     blocks.push(b);
   }
-  return { heading, blocks, inside: false };
+  return { name: titleOf(heading), heading, blocks, inside: false };
 }
 
 /**
- * A flavor's public part: its story, paragraph by paragraph, and its photos and
- * videos, from the Website section of its recipe page. Nothing else on the page
- * is read here.
+ * Where a recipe page's public part is: its Story and Assets sections.
+ * Everything else is private.
+ */
+function publicSections(top) {
+  return [STORY, ASSETS]
+    .map((name) => top.findIndex((b) => titleOf(b) === name))
+    .filter((i) => i >= 0)
+    .map((i) => sectionAt(top, i));
+}
+
+/**
+ * A flavor's public part: its story, paragraph by paragraph (from Story), and
+ * its photos and videos (from Story and Assets). Callouts are
+ * notes to self and never read. Nothing else on the page is read here.
  */
 async function websiteOf(top) {
   const media = [];
   const text = [];
-  async function walk(blocks) {
+  async function walk(blocks, words) {
     for (const b of blocks) {
       if (b.type === "callout" || b.type === "child_page" || b.type === "child_database") continue;
       if (TEXT_BLOCKS[b.type]) {
         const t = plain(b[b.type].rich_text);
-        if (t) text.push({ type: TEXT_BLOCKS[b.type], text: t });
+        // A "Media" heading only says where the photos go; it isn't part of the words.
+        const mediaHeading = HEADINGS[b.type] && MEDIA_HEADINGS.includes(t.trim().toLowerCase());
+        if (words && t && !mediaHeading) text.push({ type: TEXT_BLOCKS[b.type], text: t });
       } else if (b.type === "image" || b.type === "video") {
         const m = b[b.type];
         const url = m.type === "file" ? m.file.url : m.external?.url;
         if (url && (m.type === "file" || /\.(jpe?g|png|webp|gif|heic|mp4|mov|m4v|webm)(\?|$)/i.test(url)))
           media.push({ id: b.id, kind: b.type === "video" ? "video" : "photo", url, caption: plain(m.caption), edited: b.last_edited_time, place: "any" });
       }
-      if (b.has_children && b.type !== "child_page" && b.type !== "child_database") await walk(await children(b.id));
+      if (b.has_children && b.type !== "child_page" && b.type !== "child_database") await walk(await children(b.id), words);
     }
   }
-  const section = websiteSection(top);
-  if (section) await walk(section.inside ? await children(section.heading.id) : section.blocks);
+  for (const section of publicSections(top))
+    await walk(section.inside ? await children(section.heading.id) : section.blocks, section.name !== ASSETS);
   return { media, text };
 }
 
 /**
  * The first formula on a recipe page, read from the page's own blocks, never
- * from its public Website section: a JSON block
+ * from its public sections (Story, Assets): a JSON block
  * with "ingredients", or an Ingredient/grams table.
  */
 async function formulaOf(top) {
-  const section = websiteSection(top);
-  const publicBlocks = new Set(section ? [section.heading.id, ...section.blocks.map((b) => b.id)] : []);
+  const publicBlocks = new Set(publicSections(top).flatMap((s) => [s.heading.id, ...s.blocks.map((b) => b.id)]));
   for (const b of top) {
     if (publicBlocks.has(b.id) || b.type === "child_page" || b.type === "child_database") continue;
     if (b.type === "table") {
@@ -271,9 +306,27 @@ async function readable(from) {
   return jpeg;
 }
 
-/** A photo: turned upright and at most 2000 px, its colors as they are. */
+/** True for a cut-out: an image with real see-through areas (a transparent PNG), not just an alpha channel. */
+async function isCutout(file) {
+  const { hasAlpha } = await sharp(file).metadata().catch(() => ({ hasAlpha: false }));
+  return Boolean(hasAlpha) && (await sharp(file).stats()).channels[3]?.min < 200;
+}
+
+/**
+ * A photo: turned upright and at most 2000 px, its colors as they are. A
+ * cut-out keeps its transparency, trimmed to the object (so its size is the
+ * object's, for drawing it to scale) and saved as .webp instead of `to`.
+ */
 export async function makePhoto(from, to) {
   const source = await readable(from);
+  if (await isCutout(source)) {
+    const out = await sharp(source).rotate().trim({ threshold: 1 })
+      .resize({ width: 1200, height: 1200, fit: "inside", withoutEnlargement: true })
+      .webp({ quality: 88, alphaQuality: 95 })
+      .toFile(to.replace(/\.jpg$/, ".webp"));
+    if (source !== from) await rm(source);
+    return { w: out.width, h: out.height, cutout: true };
+  }
   const resized = await sharp(source).rotate().resize({ width: 2000, height: 2000, fit: "inside", withoutEnlargement: true }).toBuffer();
   if (source !== from) await rm(source);
   const out = await sharp(resized).jpeg({ quality: 85, mozjpeg: true }).toFile(to);
@@ -303,14 +356,14 @@ async function copy(label, dir, base, media) {
     const file = `${name}.${m.kind === "video" ? "mp4" : "jpg"}`;
     const before = known.get(m.id);
     const fresh =
-      before && before.edited === m.edited && previous.grade === GRADE && (m.kind === "photo" || previous.video === VIDEO) && existsSync(path.join(dir, file));
-    let size = before && { w: before.w, h: before.h };
+      before && before.edited === m.edited && previous.grade === GRADE && (m.kind === "photo" || previous.video === VIDEO) && existsSync(path.join(dir, path.basename(before.src)));
+    let size = before && { w: before.w, h: before.h, cutout: before.cutout };
     if (!fresh) {
       const raw = path.join(tmp, name);
       try {
         await download(m.url, raw);
         size = m.kind === "video" ? await makeVideo(raw, path.join(dir, file), path.join(dir, `${name}.jpg`)) : await makePhoto(raw, path.join(dir, file));
-        console.log(`  ${label}: ${m.kind} ${file}${m.caption ? ` “${m.caption}”` : ""}`);
+        console.log(`  ${label}: ${size.cutout ? "cut-out" : m.kind} ${size.cutout ? file.replace(/\.jpg$/, ".webp") : file}${m.caption ? ` “${m.caption}”` : ""}`);
       } catch (error) {
         console.warn(`  ${label}: couldn't make ${m.kind} ${m.id}: ${error.message}`);
         continue;
@@ -323,7 +376,9 @@ async function copy(label, dir, base, media) {
       edited: m.edited,
       kind: m.kind,
       // A video's src is its still; the video itself is in `video`.
-      src: `${base}/${name}.jpg`,
+      src: `${base}/${name}.${size.cutout ? "webp" : "jpg"}`,
+      // A cut-out (transparent PNG) falls with the fruit instead of sitting in a circle.
+      ...(size.cutout ? { cutout: true } : {}),
       ...(m.kind === "video" ? { video: `${base}/${file}` } : {}),
       w: size.w,
       h: size.h,
@@ -358,7 +413,8 @@ async function main() {
       console.warn(`  skipped story "${story.title}": its Slug "${FLAVOR_DIR}" is kept for the flavors`);
       continue;
     }
-    manifest.stories[story.slug] = await copy(story.slug, path.join(OUT, story.slug), `/media/${story.slug}`, await mediaOn(story.id));
+    const media = [...(story.featured ? [story.featured] : []), ...(await mediaOn(story.id))];
+    manifest.stories[story.slug] = await copy(story.slug, path.join(OUT, story.slug), `/media/${story.slug}`, media);
   }
 
   manifest.flavors = {};
@@ -368,7 +424,8 @@ async function main() {
     const top = await children(flavor.id);
     const { media, text } = await websiteOf(top);
     const dir = path.join(OUT, FLAVOR_DIR, flavor.slug);
-    manifest.flavors[flavor.slug] = { media: await copy(flavor.slug, dir, `/media/${FLAVOR_DIR}/${flavor.slug}`, media), text };
+    const all = [...(flavor.featured ? [flavor.featured] : []), ...media];
+    manifest.flavors[flavor.slug] = { media: await copy(flavor.slug, dir, `/media/${FLAVOR_DIR}/${flavor.slug}`, all), text };
     const formula = await formulaOf(top);
     const nutrition = formula ? nutritionOf(formula) : null;
     if (!formula) console.warn(`  ${flavor.slug}: no formula on the recipe page, so no nutrition`);

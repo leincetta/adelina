@@ -1,5 +1,6 @@
 import data from "./figma-photos.json";
 import notionMedia from "./notion-media.json";
+import cutoutWeight from "./cutout-weight.json";
 
 /**
  * Images from the "Assets" page of the Adelina brand file in Figma, one list
@@ -51,7 +52,18 @@ export interface Note {
   ink?: string;
 }
 
-const TOPICS = (data as { topics: Record<string, Asset[]> }).topics;
+/**
+ * Media Leandro took off the site (2026-12-15): kept in Notion and Figma, never
+ * shown here. By file, so a new sync can't bring them back.
+ */
+const HIDDEN = new Set([
+  "/media/adelina-sandwich/e0f03239b39d.webp", // the paper bag in a hand
+  "/photos/1e252f63f1805e47593f4b0bb927d9a7e80fca70.webp", // matcha powder and its spoon
+]);
+
+const TOPICS = Object.fromEntries(
+  Object.entries((data as { topics: Record<string, Asset[]> }).topics).map(([t, list]) => [t, list.filter((a) => !HIDDEN.has(a.src))]),
+);
 const HANDWRITING = ((data as { handwriting?: Record<string, Note[]> }).handwriting ?? {}) as Record<string, Note[]>;
 
 /** A story's handwritten notes, by slot. */
@@ -65,7 +77,12 @@ export function handwritingOf(story: string): Record<string, Note> {
  * without still uses its Figma section.
  */
 export function photosOf(...topics: string[]): Asset[] {
-  return topics.flatMap((t) => (NOTION[t]?.length ? NOTION[t].map(notionAsset) : (TOPICS[t] ?? []).filter((a) => !a.cutout)));
+  return topics.flatMap((t) => (NOTION[t]?.length ? featuredFirst(NOTION[t].filter((m) => !m.cutout)).map(notionAsset) : (TOPICS[t] ?? []).filter((a) => !a.cutout)));
+}
+
+/** The Featured photo (the cover chosen in Notion) ahead of the rest, the rest in page order. */
+function featuredFirst(list: NotionMedia[]): NotionMedia[] {
+  return [...list.filter((m) => m.place === "featured"), ...list.filter((m) => m.place !== "featured")];
 }
 
 interface NotionMedia {
@@ -75,15 +92,20 @@ interface NotionMedia {
   h: number;
   caption?: string;
   /** "opening", a chapter number (0 is the first), or "any". */
-  place: "opening" | "any" | number;
+  /** "featured": the page's Featured photo, its cover, always shown first. */
+  place: "featured" | "opening" | "any" | number;
   focus?: number[];
+  /** A transparent PNG: it falls with the fruit. Its caption gives its real size ("· 8cm") and "still". */
+  cutout?: boolean;
 }
 
 const MANIFEST = notionMedia as {
   stories: Record<string, NotionMedia[]>;
   flavors?: Record<string, { media: NotionMedia[]; text: FlavorText[]; nutrition?: FlavorNutrition }>;
 };
-const NOTION = MANIFEST.stories;
+const NOTION = Object.fromEntries(
+  Object.entries(MANIFEST.stories).map(([slug, list]) => [slug, list.filter((m) => !HIDDEN.has(m.src))]),
+) as typeof MANIFEST.stories;
 
 /** A block of a flavor's story, from its "Website" sub-page in Notion. */
 export interface FlavorText {
@@ -93,7 +115,13 @@ export interface FlavorText {
 
 /** A flavor's photos and videos, from its "Website" sub-page in Notion, in page order. */
 export function flavorMedia(slug: string): Asset[] {
-  return (MANIFEST.flavors?.[slug]?.media ?? []).map(notionAsset);
+  return featuredFirst((MANIFEST.flavors?.[slug]?.media ?? []).filter((m) => !m.cutout)).map(notionAsset);
+}
+
+/** A flavor's own cut-out (a transparent PNG in its recipe's Website section), shown on its gelato-colored circle. */
+export function flavorCutout(slug: string): Asset | undefined {
+  const m = (MANIFEST.flavors?.[slug]?.media ?? []).find((m) => m.cutout);
+  return m && notionAsset(m);
 }
 
 /** A flavor's nutrition per 100 g and diet labels, worked out from its recipe by scripts/nutrition.mjs. */
@@ -118,9 +146,11 @@ function notionAsset(m: NotionMedia): Asset {
     src: m.src,
     w: m.w,
     h: m.h,
-    cutout: false,
+    cutout: Boolean(m.cutout),
     name: m.caption ?? "",
-    tags: [],
+    // The Featured photo is the "hero": a Picker hands it out first.
+    tags: [...(m.caption?.toLowerCase().match(/\b(still|many)\b/g) ?? []), ...(m.place === "featured" ? ["hero"] : [])],
+    ...(m.caption?.match(/(\d+(?:\.\d+)?)\s*cm\b/i) ? { cm: Number(m.caption.match(/(\d+(?:\.\d+)?)\s*cm\b/i)![1]) } : {}),
     video: m.video,
     caption: m.caption,
     focus: m.focus?.length === 2 ? [m.focus[0], m.focus[1]] : undefined,
@@ -136,7 +166,7 @@ function notionAsset(m: NotionMedia): Asset {
  * way (see pageMediaAt).
  */
 export function dealPageMedia(page: string, sections: number, fallback: Asset[], reserved: number[] = []): Asset[][] {
-  const list = (NOTION[page] ?? []).filter((m) => !reserved.includes(m.place as number));
+  const list = (NOTION[page] ?? []).filter((m) => !m.cutout && !reserved.includes(m.place as number));
   const hands = Array.from({ length: sections }, (_, i) => list.filter((m) => m.place === i).map(notionAsset));
   const rest = list.length ? list.filter((m) => typeof m.place !== "number" || m.place >= sections).map(notionAsset) : fallback;
   rest.forEach((asset, i) => hands[i % sections].push(asset));
@@ -165,7 +195,7 @@ export function dealByWeight<T>(items: T[], weights: number[]): T[][] {
 
 /** A page's media under its n-th heading in Notion, in page order. */
 export function pageMediaAt(page: string, heading: number): Asset[] {
-  return (NOTION[page] ?? []).filter((m) => m.place === heading).map(notionAsset);
+  return (NOTION[page] ?? []).filter((m) => !m.cutout && m.place === heading).map(notionAsset);
 }
 
 /**
@@ -181,9 +211,14 @@ export function pageMediaAt(page: string, heading: number): Asset[] {
  * flavor cards.
  */
 export function dealStoryMedia(story: string, parts: (string | number)[], keep = 0): { hands: Asset[][]; kept: Asset[] } {
-  const list = NOTION[story] ?? [];
-  const own = (part: string | number) => list.filter((m) => m.place === part).map(notionAsset);
-  const rest = list.length ? list.filter((m) => m.place === "any").map(notionAsset) : photosOf(story);
+  // Cut-outs fall with the fruit (storyCutouts), they aren't photos.
+  const list = featuredFirst((NOTION[story] ?? []).filter((m) => !m.cutout));
+  // The Featured photo opens the page, ahead of the opening's own.
+  const own = (part: string | number) =>
+    list.filter((m) => m.place === part || (part === "opening" && m.place === "featured")).map(notionAsset);
+  // Media placed nowhere, or under a chapter the page doesn't have, is dealt to every part.
+  const placed = (m: NotionMedia) => m.place === "featured" || m.place === "opening" || parts.includes(m.place);
+  const rest = list.length ? list.filter((m) => !placed(m)).map(notionAsset) : photosOf(story);
   const kept = rest.filter((a) => !a.video).slice(-keep || rest.length);
   const dealt = keep ? rest.filter((a) => !kept.includes(a)) : rest;
   const hands = parts.map((part) => (part === "opening" || typeof part === "number" ? own(part) : []));
@@ -304,6 +339,11 @@ export function fruitOf(a: Asset): string {
  * whose fruit is in it (a flavor's name, what's inside, the notes). A matcha
  * story gets matcha, not a banana. None at all if nothing matches.
  */
+/** A story's own cut-outs from Notion (transparent PNGs in its Media), to fall with its fruit. */
+export function storyCutouts(story: string): Asset[] {
+  return (NOTION[story] ?? []).filter((m) => m.cutout).map(notionAsset);
+}
+
 export function cutoutsForStory(slug: string, text: string): Asset[] {
   const words = ` ${plain(text)} `;
   const has = (w: string) => (w.length <= 3 ? new RegExp(`\\b${w}s?\\b`).test(words) : words.includes(w));
@@ -372,4 +412,29 @@ export class Picker {
   rest(): Asset[] {
     return this.left.splice(0);
   }
+}
+
+/**
+ * True for a cut-out that looks heavy (dark and solid: the sandwich, a bar of
+ * chocolate, a bowl of blackberries), and any flavor's own cut-out (the gelato,
+ * served). It sits low on its circle, the circle
+ * above and behind it, instead of floating over the top. Weights come from
+ * scripts/cutout-weight.mjs.
+ */
+export function isHeavy(src: string | undefined): boolean {
+  if (!src) return false;
+  // A flavor's own cut-out is the gelato itself, served (a bowl, a ramekin, a sandwich): it always settles, however pale.
+  if (src.startsWith("/media/flavors/")) return true;
+  return ((cutoutWeight as Record<string, number>)[src] ?? 0) >= 0.38;
+}
+
+/**
+ * A fruit at its real size on a colored circle, next to the others: an 11 cm
+ * lemon nearly fills the circle, a 2.5 cm pistachio is small. A small thing
+ * that comes in numbers (tagged "many") comes as a little pile of its group.
+ */
+export function fruitOnCircle(fruit: Asset, cutouts: Asset[]) {
+  const size = Math.min(100, Math.max(16, ((fruit.cm ?? 8) / 11) * 90));
+  const pile = fruit.tags.includes("many") ? groupOf(fruit, cutouts).map((a) => a.src) : undefined;
+  return { src: fruit.src, size, pile: pile?.length ? pile : undefined };
 }

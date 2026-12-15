@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
-import { Rain } from "@/components/mood/Rain";
 import { StoryScatter } from "@/components/mood/StoryScatter";
-import { cutoutsForStory, cutoutsOf, cutoutWidth, Deck, flavorMedia } from "@/lib/figma-photos";
+import { cutoutsForStory, flavorCutout, fruitOnCircle, flavorMedia, isHeavy, ratioOf } from "@/lib/figma-photos";
 import { gelatoColor } from "@/lib/flavor-tone";
 import { getAllFlavors } from "@/lib/sanity/queries";
 
@@ -15,9 +14,9 @@ export const metadata: Metadata = pageMetadata({
 });
 
 /**
- * Every flavor so far, as prints scattered on a table like the Stories page:
- * different sizes, a little tilted, each with the flavor's own fruit tucked on
- * a corner. On each, the name and whether it's a classic or an experiment.
+ * Every flavor so far, as a loose masonry like the Stories page: each its
+ * photo in its own shape (or a block of its gelato color, with its cut-out on
+ * it), the name and whether it's a classic or an experiment under it.
  * In the order set on each recipe in Notion (Recipes → Order).
  */
 export default async function FlavorsPage() {
@@ -25,28 +24,32 @@ export default async function FlavorsPage() {
 
   return (
     <div className="overflow-x-clip">
-      <Rain deck={new Deck(cutoutsOf("vibe"))} drawn={false} placeholders={false} labels={[]} seed={12} rows={1}>
-        <p className="text-small uppercase tracking-[0.02em] text-content-dim">Flavors</p>
-        <h1 className="mx-auto mt-4 max-w-[14ch] text-balance text-display leading-[0.86]">Everything I’ve churned so far.</h1>
+      <header className="px-6 pt-36 pb-[10vw] text-center sm:px-10 md:pt-44">
+        <h1 className="mx-auto max-w-[14ch] text-balance text-display leading-[0.86]">Everything I’ve churned so far.</h1>
         <p className="mx-auto mt-6 max-w-[34ch] text-body">
           Some started at a party. Some started in my kitchen on a Tuesday. If one catches your eye, it can be at your table.
         </p>
-      </Rain>
+      </header>
 
       <div className="pb-[16vw]">
         <h2 className="sr-only">Every flavor</h2>
         <StoryScatter
+          round
           stories={flavors.map((flavor) => {
             const text = `${flavor.name} ${flavor.shortDescription}`;
             const fruit = cutoutsForStory("", text).find((c) => !c.tags.includes("many")) ?? cutoutsForStory("", text)[0];
             return {
               href: `/flavors/${flavor.slug}`,
               title: flavor.name,
-              date: flavor.category === "experimental" ? "Experimental" : "Classic",
               // The first photo in the "Website" section of its recipe page in Notion.
-              src: flavorMedia(flavor.slug)[0]?.src ?? flavor.heroImageUrl,
+              // A flavor's own cut-out takes its card over any photo; the photos stay on its page.
+              src: flavorCutout(flavor.slug) ? undefined : (flavorMedia(flavor.slug)[0]?.src ?? flavor.heroImageUrl),
+              ratio: flavorMedia(flavor.slug)[0] ? ratioOf(flavorMedia(flavor.slug)[0]) : undefined,
+              focus: flavorMedia(flavor.slug)[0]?.focus,
               color: gelatoColor(flavor.slug),
-              fruit: fruit ? { src: fruit.src, width: cutoutWidth(fruit) ?? "6rem" } : undefined,
+              cutout: flavorCutout(flavor.slug)?.src,
+              heavy: isHeavy(flavorCutout(flavor.slug)?.src ?? fruit?.src),
+              fruit: fruit ? fruitOnCircle(fruit, cutoutsForStory("", text)) : undefined,
             };
           })}
         />
@@ -64,3 +67,4 @@ export default async function FlavorsPage() {
     </div>
   );
 }
+
