@@ -15,8 +15,14 @@ export function Ph({
   src,
   video,
   tone = 0,
+  round = false,
+  focus,
 }: {
   ratio: string;
+  /** Cut the photo into a circle (the photo rains), filling it from the middle. */
+  round?: boolean;
+  /** Where the faces are (fractions from the top left): a crop keeps them in. */
+  focus?: [number, number];
   label: string;
   src?: string;
   /** A short silent loop; src is its first frame, shown until it plays. */
@@ -25,23 +31,41 @@ export function Ph({
 }) {
   if (!src && !video) {
     return (
-      <div className="relative w-full" style={{ aspectRatio: ratio }} role="img" aria-label={label}>
+      <div className="relative w-full" style={{ aspectRatio: round ? "1 / 1" : ratio }} role="img" aria-label={label}>
         <svg viewBox="0 0 100 100" aria-hidden className="absolute inset-0 h-full w-full">
           <circle cx="50" cy="50" r="50" fill={LIGHT_GELATO_PALETTE[tone % LIGHT_GELATO_PALETTE.length]} />
         </svg>
       </div>
     );
   }
+  // A crop (the circle, or a frame of another shape) slides the photo so the
+  // faces sit as near the middle as the photo allows: faces come first.
+  const position = focus ? cropPosition(ratio, round ? "1 / 1" : ratio, focus) : undefined;
   return (
-    <div className="relative w-full overflow-hidden" style={{ aspectRatio: ratio }}>
+    <div className={`relative w-full overflow-hidden ${round ? "rounded-full" : ""}`} style={{ aspectRatio: round ? "1 / 1" : ratio }}>
       {video ? (
-        <video src={video} poster={src} aria-label={label} autoPlay loop muted playsInline preload="metadata" className="absolute inset-0 h-full w-full object-cover" />
+        <video src={video} poster={src} aria-label={label} autoPlay loop muted playsInline preload="metadata" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: position }} />
       ) : (
         // eslint-disable-next-line @next/next/no-img-element -- mood board photos are cropped by their frame
-        <img src={src} alt={label} className="absolute inset-0 h-full w-full object-cover" />
+        <img src={src} alt={label} className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: position }} />
       )}
     </div>
   );
+}
+
+/**
+ * The object-position that puts `focus` (fractions of the photo) as near the
+ * middle of a frame as the photo's edges allow. Ratios are "w/h" strings.
+ */
+function cropPosition(photo: string, frame: string, [fx, fy]: [number, number]): string {
+  const [pw, ph] = photo.split("/").map(Number);
+  const [fw, fh] = frame.split("/").map(Number);
+  const r = pw / ph / (fw / fh); // > 1: the photo is wider than the frame
+  // The share of the photo the frame shows, across and down.
+  const sx = r > 1 ? 1 / r : 1;
+  const sy = r > 1 ? 1 : r;
+  const at = (f: number, shown: number) => (shown >= 1 ? 50 : Math.max(0, Math.min(100, ((f - shown / 2) / (1 - shown)) * 100)));
+  return `${at(fx, sx)}% ${at(fy, sy)}%`;
 }
 
 function place(tile: Tile): CSSProperties {

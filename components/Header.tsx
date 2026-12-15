@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Logo } from "./Logo";
 import { siteConfig } from "@/lib/site-config";
+import { luminanceAt } from "@/lib/backdrop-tone";
 
 /** English only for now. */
 const LEFT_LINKS = [
@@ -19,19 +20,19 @@ const ALL_LINKS = [...LEFT_LINKS, ...RIGHT_LINKS];
 
 const SHRINK_AT = 40;
 
-type Tone = "dark" | "light";
-
 /**
  * No bar, no background: the logo sits big in the middle and the links sit in
- * the corners, right on top of whatever color is underneath. A thin strip in
- * the bottom corners does the same. Both switch to light text over dark
- * sections (anything marked data-header-tone="light").
+ * the corners, right on top of whatever is underneath. A thin strip in the
+ * bottom corners does the same. Each link and label is black, and turns light
+ * by itself while what's under it is dark (a photo, the black Villa Adelina
+ * part), so it can always be read; the logo stays Adelina red.
  */
+
+/** Below this luminance under a label (0 black, 1 white), the label turns light. */
+const DARK = 0.45;
 export function Header() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [topTone, setTopTone] = useState<Tone>("dark");
-  const [bottomTone, setBottomTone] = useState<Tone>("dark");
   const [pintsLeft, setPintsLeft] = useState(0);
   const pathname = usePathname();
 
@@ -64,21 +65,28 @@ export function Header() {
   useEffect(() => {
     let ticking = false;
 
-    const toneAt = (y: number): Tone => {
-      for (const el of document.elementsFromPoint(window.innerWidth / 2, y)) {
-        if (el.closest("[data-site-chrome]")) continue;
-        const marked = el.closest<HTMLElement>("[data-header-tone]");
-        return marked?.dataset.headerTone === "light" ? "light" : "dark";
-      }
-      return "dark";
+    // Each label reads three points across itself and turns light over dark.
+    const adapt = () => {
+      const labels = [...document.querySelectorAll<HTMLElement>("[data-adapt]")].filter((el) => el.offsetParent);
+      const points = labels.flatMap((el) => {
+        const r = el.getBoundingClientRect();
+        const y = r.top + r.height / 2;
+        return [r.left + 2, r.left + r.width / 2, r.right - 2].map((x) => [x, y] as [number, number]);
+      });
+      const lums = luminanceAt(points, "[data-site-chrome]");
+      labels.forEach((el, i) => {
+        const l = (lums[i * 3] + lums[i * 3 + 1] + lums[i * 3 + 2]) / 3;
+        el.dataset.tone = l < DARK ? "light" : "dark";
+      });
     };
 
     const update = () => {
       setScrolled(window.scrollY > SHRINK_AT);
-      setTopTone(toneAt(40));
-      setBottomTone(toneAt(window.innerHeight - 20));
+      adapt();
       ticking = false;
     };
+    // Photos and fruit move on their own too (and load late): look again now and then.
+    const every = window.setInterval(update, 400);
 
     const onScroll = () => {
       if (!ticking) {
@@ -93,6 +101,7 @@ export function Header() {
     window.addEventListener("resize", onScroll);
     return () => {
       window.cancelAnimationFrame(first);
+      window.clearInterval(every);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
     };
@@ -100,9 +109,8 @@ export function Header() {
 
   const close = () => setOpen(false);
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
-  const toneClass = (tone: Tone) => (open || tone === "dark" ? "text-tinta" : "text-crema");
-  // The logo is painted with var(--color-cherry); pointing it at currentColor lets it follow the tone.
-  const logoStyle = { "--color-cherry": "currentColor" } as CSSProperties;
+  /** Black, or light while what's under it is dark (set by adapt above); black on the open menu. */
+  const ADAPT = "transition-colors duration-200 data-[tone=light]:text-crema";
 
   const corner = (links: typeof LEFT_LINKS, align: "left" | "right") => (
     <nav className={`hidden md:flex items-center gap-8 lg:gap-12 ${align === "right" ? "justify-end" : ""}`}>
@@ -110,7 +118,8 @@ export function Header() {
         <Link
           key={link.href}
           href={link.href}
-          className={`group text-small font-medium leading-none ${align === "right" ? "text-right" : ""}`}
+          data-adapt
+          className={`group text-small font-medium leading-none ${ADAPT} ${align === "right" ? "text-right" : ""}`}
         >
           <span className="flex items-center gap-2">
             <span className={isActive(link.href) ? "underline underline-offset-4" : "group-hover:underline group-hover:underline-offset-4"}>
@@ -127,13 +136,13 @@ export function Header() {
     <>
       <header
         data-site-chrome
-        className={`pointer-events-none fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${toneClass(topTone)}`}
+        className={`pointer-events-none fixed inset-x-0 top-0 z-50 text-tinta ${open ? "[&_[data-adapt]]:!text-tinta" : ""}`}
       >
         <div className="grid w-full grid-cols-[1fr_auto_1fr] items-start px-5 pt-5 sm:px-8 [&_a]:pointer-events-auto [&_button]:pointer-events-auto">
           {corner(LEFT_LINKS, "left")}
           <span className="md:hidden" />
 
-          <Link href="/" onClick={close} aria-label="Adelina, home" style={logoStyle} className="justify-self-center">
+          <Link href="/" onClick={close} aria-label="Adelina, home" className="justify-self-center">
             <Logo
               className={`w-auto transition-[height] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                 scrolled ? "h-10 sm:h-12" : "h-14 sm:h-20 md:h-24"
@@ -147,7 +156,8 @@ export function Header() {
             aria-label={open ? "Close menu" : "Open menu"}
             aria-expanded={open}
             onClick={() => setOpen((v) => !v)}
-            className="relative z-[60] flex h-8 w-8 flex-col items-center justify-center gap-1.5 justify-self-end md:hidden"
+            data-adapt
+            className={`relative z-[60] flex h-8 w-8 flex-col items-center justify-center gap-1.5 justify-self-end md:hidden ${ADAPT}`}
           >
             <span className={`block h-px w-6 bg-current transition-transform ${open ? "translate-y-[3.5px] rotate-45" : ""}`} />
             <span className={`block h-px w-6 bg-current transition-transform ${open ? "-translate-y-[3.5px] -rotate-45" : ""}`} />
@@ -177,20 +187,21 @@ export function Header() {
       {/* Bottom corners */}
       <div
         data-site-chrome
-        className={`pointer-events-none fixed inset-x-0 bottom-0 z-[47] hidden transition-colors duration-300 md:block ${toneClass(bottomTone)}`}
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-[47] hidden text-tinta md:block"
       >
         <div className="grid w-full grid-cols-3 items-end px-8 pb-5 text-small font-medium leading-none [&_a]:pointer-events-auto">
-          <p>
+          <p data-adapt className={`justify-self-start ${ADAPT}`}>
             Brooklyn, NY
           </p>
-          <p className="text-center">
+          <p data-adapt className={`justify-self-center ${ADAPT}`}>
             Small-batch gelato
           </p>
           <a
             href={siteConfig.instagram}
             target="_blank"
             rel="noreferrer noopener"
-            className="justify-self-end text-right hover:underline"
+            data-adapt
+            className={`justify-self-end text-right hover:underline ${ADAPT}`}
           >
             Follow {siteConfig.instagramHandle} &#8599;
           </a>

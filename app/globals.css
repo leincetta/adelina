@@ -30,6 +30,7 @@
   --color-crema: var(--color-crema);
   --color-tinta: var(--color-tinta);
 
+
   /* The whole site uses three type sizes, and only these: display
      (headlines), body (reading text) and small (labels). All three scale
      with the viewport width, keeping the same proportion: at 1280px wide
@@ -219,4 +220,20 @@ body {
   to {
     translate: 0 calc(var(--lore-drift, 0) * -1);
   }
+}
+
+/* Night: the home's Villa Adelina part. Inside it the page is black and every
+   word white; the menu labels turn light over it by themselves (Header reads what's under them). */
+.night {
+  --color-surface: #000;
+  --color-surface-soft: #1a1a1a;
+  --color-content: #fff;
+  --color-content-dim: rgb(255 255 255 / 0.6);
+  --color-tinta: #fff;
+  background: var(--color-surface);
+  color: var(--color-content);
+}
+/* No paper grain at night: the black stays black. */
+.night .grain-overlay {
+  display: none;
 }

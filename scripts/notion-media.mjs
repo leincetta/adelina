@@ -45,7 +45,8 @@
 //                                plus a .jpg still of the first frame
 //   public/media/flavors/<flavor>/   the same, for each flavor
 //   lib/notion-media.json        each story's media, in page order, with where
-//                                it goes; each flavor's media and story text
+//                                it goes and where its faces are (faces.mjs);
+//                                each flavor's media and story text
 //
 // Notion's own file links expire after an hour, which is why the files are
 // copied rather than linked.
@@ -56,6 +57,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 import sharp from "sharp";
+import { findFaces } from "./faces.mjs";
 import { GRADE } from "./image-styles.mjs";
 import { formulaInTable, formulaInText, nutritionOf } from "./nutrition.mjs";
 
@@ -386,6 +388,8 @@ async function main() {
       }
 
   await writeFile(MANIFEST, JSON.stringify(manifest, null, 2) + "\n");
+  // Where the faces are, so circles crop around people, never through them.
+  await findFaces();
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

@@ -31,15 +31,6 @@
         "place": "opening"
       },
       {
-        "block": "43725e57-2512-800e-af7a-cc4e09d26fc7",
-        "edited": "2026-12-15T16:09:00.000Z",
-        "kind": "photo",
-        "src": "/media/home/cc4e09d26fc7.jpg",
-        "w": 1500,
-        "h": 2000,
-        "place": "opening"
-      },
-      {
         "block": "43725e57-2512-809d-8328-fbb0503ed250",
         "edited": "2026-12-15T16:13:00.000Z",
         "kind": "photo",
@@ -49,29 +40,11 @@
         "place": "opening"
       },
       {
-        "block": "43725e57-2512-8012-95a1-e1f2c48fdd68",
-        "edited": "2026-12-15T16:10:00.000Z",
-        "kind": "photo",
-        "src": "/media/home/e1f2c48fdd68.jpg",
-        "w": 1206,
-        "h": 1809,
-        "place": "opening"
-      },
-      {
         "block": "43725e57-2512-8020-846b-d08f2f211452",
         "edited": "2026-12-15T16:19:00.000Z",
         "kind": "photo",
         "src": "/media/home/d08f2f211452.jpg",
         "w": 1500,
-        "h": 2000,
-        "place": "opening"
-      },
-      {
-        "block": "43725e57-2512-8021-8cc2-cb055e1fb669",
-        "edited": "2026-12-15T16:08:00.000Z",
-        "kind": "photo",
-        "src": "/media/home/cb055e1fb669.jpg",
-        "w": 1125,
         "h": 2000,
         "place": "opening"
       },
@@ -100,15 +73,6 @@
         "src": "/media/home/d0945b594c83.jpg",
         "w": 1500,
         "h": 2000,
-        "place": "opening"
-      },
-      {
-        "block": "43725e57-2512-8047-a2b3-c791ba359e38",
-        "edited": "2026-12-15T16:10:00.000Z",
-        "kind": "photo",
-        "src": "/media/home/c791ba359e38.jpg",
-        "w": 1206,
-        "h": 1809,
         "place": "opening"
       },
       {
@@ -145,7 +109,11 @@
         "src": "/media/home/fc98a3a527dc.jpg",
         "w": 1500,
         "h": 2000,
-        "place": "opening"
+        "place": "opening",
+        "focus": [
+          0.365,
+          0.082
+        ]
       },
       {
         "block": "43725e57-2512-80c4-8386-d6589e1b3116",
@@ -175,15 +143,6 @@
         "place": "opening"
       },
       {
-        "block": "43725e57-2512-80c7-ab00-c19a90c180cd",
-        "edited": "2026-12-15T16:21:00.000Z",
-        "kind": "photo",
-        "src": "/media/home/c19a90c180cd.jpg",
-        "w": 1500,
-        "h": 2000,
-        "place": "opening"
-      },
-      {
         "block": "43725e57-2512-809a-99c3-d6cdea40fcc6",
         "edited": "2026-12-15T16:21:00.000Z",
         "kind": "photo",
@@ -202,22 +161,17 @@
         "place": "opening"
       },
       {
-        "block": "43725e57-2512-808d-abe0-eb48a7e507bf",
-        "edited": "2026-12-15T16:12:00.000Z",
-        "kind": "photo",
-        "src": "/media/home/eb48a7e507bf.jpg",
-        "w": 1125,
-        "h": 2000,
-        "place": "opening"
-      },
-      {
         "block": "43725e57-2512-801a-a8e3-d07732dda109",
         "edited": "2026-12-15T16:15:00.000Z",
         "kind": "photo",
         "src": "/media/home/d07732dda109.jpg",
         "w": 1125,
         "h": 2000,
-        "place": "opening"
+        "place": "opening",
+        "focus": [
+          0.775,
+          0.134
+        ]
       },
       {
         "block": "43725e57-2512-803d-bff8-f8f2f599f90a",
@@ -238,30 +192,12 @@
         "place": "opening"
       },
       {
-        "block": "43725e57-2512-80ec-a139-c0c4bbcab8e4",
-        "edited": "2026-12-15T16:09:00.000Z",
-        "kind": "photo",
-        "src": "/media/home/c0c4bbcab8e4.jpg",
-        "w": 1333,
-        "h": 2000,
-        "place": "opening"
-      },
-      {
         "block": "43725e57-2512-801f-a381-f94401e391f3",
         "edited": "2026-12-15T16:20:00.000Z",
         "kind": "photo",
         "src": "/media/home/f94401e391f3.jpg",
         "w": 1500,
         "h": 2000,
-        "place": "opening"
-      },
-      {
-        "block": "43725e57-2512-801b-9113-d348bd78446f",
-        "edited": "2026-12-15T16:17:00.000Z",
-        "kind": "photo",
-        "src": "/media/home/d348bd78446f.jpg",
-        "w": 2000,
-        "h": 1333,
         "place": "opening"
       },
       {
@@ -280,7 +216,11 @@
         "src": "/media/home/e5fa5cb72189.jpg",
         "w": 2000,
         "h": 1333,
-        "place": "opening"
+        "place": "opening",
+        "focus": [
+          0.646,
+          0.118
+        ]
       },
       {
         "block": "43725e57-2512-8061-b843-d09b882c15a3",
@@ -310,15 +250,6 @@
         "place": "opening"
       },
       {
-        "block": "43725e57-2512-8006-bc08-d9bef65231bc",
-        "edited": "2026-12-15T16:09:00.000Z",
-        "kind": "photo",
-        "src": "/media/home/d9bef65231bc.jpg",
-        "w": 1500,
-        "h": 2000,
-        "place": "opening"
-      },
-      {
         "block": "43725e57-2512-80fd-a6b9-c0ef76903f8b",
         "edited": "2026-12-15T16:21:00.000Z",
         "kind": "photo",
@@ -328,29 +259,11 @@
         "place": "opening"
       },
       {
-        "block": "43725e57-2512-8027-b28a-c46f7a7fca0a",
-        "edited": "2026-12-15T16:16:00.000Z",
-        "kind": "photo",
-        "src": "/media/home/c46f7a7fca0a.jpg",
-        "w": 2000,
-        "h": 1333,
-        "place": "opening"
-      },
-      {
         "block": "43725e57-2512-8058-9d19-fc036563d47c",
         "edited": "2026-12-15T16:19:00.000Z",
         "kind": "photo",
         "src": "/media/home/fc036563d47c.jpg",
         "w": 1125,
-        "h": 2000,
-        "place": "opening"
-      },
-      {
-        "block": "43725e57-2512-803e-9fe7-ea54faf9c9d8",
-        "edited": "2026-12-15T16:08:00.000Z",
-        "kind": "photo",
-        "src": "/media/home/ea54faf9c9d8.jpg",
-        "w": 1500,
         "h": 2000,
         "place": "opening"
       },
@@ -379,7 +292,241 @@
         "src": "/media/home/e287e9769154.jpg",
         "w": 1500,
         "h": 2000,
-        "place": "opening"
+        "place": "opening",
+        "focus": [
+          0.288,
+          0.119
+        ]
+      },
+      {
+        "block": "43725e57-2512-8083-8b06-dd636b6f6251",
+        "edited": "2026-12-15T16:56:00.000Z",
+        "kind": "photo",
+        "src": "/media/home/dd636b6f6251.jpg",
+        "w": 800,
+        "h": 914,
+        "caption": "Adelina Munro Drysdale, 1917",
+        "place": 0,
+        "focus": [
+          0.582,
+          0.308
+        ]
+      },
+      {
+        "block": "43725e57-2512-802d-a34a-c0743cc781b8",
+        "edited": "2026-12-15T16:56:00.000Z",
+        "kind": "photo",
+        "src": "/media/home/c0743cc781b8.jpg",
+        "w": 2000,
+        "h": 1349,
+        "caption": "My grandfather, Marci",
+        "place": 0,
+        "focus": [
+          0.529,
+          0.208
+        ]
+      },
+      {
+        "block": "43725e57-2512-808f-9f3a-c327fdb3a356",
+        "edited": "2026-12-15T16:56:00.000Z",
+        "kind": "photo",
+        "src": "/media/home/c327fdb3a356.jpg",
+        "w": 1330,
+        "h": 2000,
+        "caption": "My dad, my brother and me at the quinta. The lemon tree is behind us.",
+        "place": 0,
+        "focus": [
+          0.366,
+          0.441
+        ]
+      },
+      {
+        "block": "43725e57-2512-8083-b328-f4525d02905a",
+        "edited": "2026-12-15T16:56:00.000Z",
+        "kind": "photo",
+        "src": "/media/home/f4525d02905a.jpg",
+        "w": 1500,
+        "h": 2000,
+        "caption": "Villa Adelina station, today",
+        "place": 0,
+        "focus": [
+          0.833,
+          0.437
+        ]
+      },
+      {
+        "block": "43725e57-2512-8121-af6a-f64a500576f8",
+        "edited": "2026-12-15T17:06:00.000Z",
+        "kind": "photo",
+        "src": "/media/home/f64a500576f8.jpg",
+        "w": 1500,
+        "h": 2000,
+        "place": 1
+      },
+      {
+        "block": "43725e57-2512-80c7-ab00-c19a90c180cd",
+        "edited": "2026-12-15T17:32:00.000Z",
+        "kind": "photo",
+        "src": "/media/home/c19a90c180cd.jpg",
+        "w": 1500,
+        "h": 2000,
+        "place": 2,
+        "focus": [
+          0.338,
+          0.35
+        ]
+      },
+      {
+        "block": "43725e57-2512-8047-a2b3-c791ba359e38",
+        "edited": "2026-12-15T17:32:00.000Z",
+        "kind": "photo",
+        "src": "/media/home/c791ba359e38.jpg",
+        "w": 1206,
+        "h": 1809,
+        "place": 2,
+        "focus": [
+          0.496,
+          0.159
+        ]
+      },
+      {
+        "block": "43725e57-2512-8021-8cc2-cb055e1fb669",
+        "edited": "2026-12-15T17:32:00.000Z",
+        "kind": "photo",
+        "src": "/media/home/cb055e1fb669.jpg",
+        "w": 1125,
+        "h": 2000,
+        "place": 2,
+        "focus": [
+          0.418,
+          0.254
+        ]
+      },
+      {
+        "block": "43725e57-2512-800e-af7a-cc4e09d26fc7",
+        "edited": "2026-12-15T17:33:00.000Z",
+        "kind": "photo",
+        "src": "/media/home/cc4e09d26fc7.jpg",
+        "w": 1500,
+        "h": 2000,
+        "place": 2,
+        "focus": [
+          0.79,
+          0.637
+        ]
+      },
+      {
+        "block": "43725e57-2512-803e-9fe7-ea54faf9c9d8",
+        "edited": "2026-12-15T17:33:00.000Z",
+        "kind": "photo",
+        "src": "/media/home/ea54faf9c9d8.jpg",
+        "w": 1500,
+        "h": 2000,
+        "place": 2
+      },
+      {
+        "block": "43725e57-2512-8027-b28a-c46f7a7fca0a",
+        "edited": "2026-12-15T17:36:00.000Z",
+        "kind": "photo",
+        "src": "/media/home/c46f7a7fca0a.jpg",
+        "w": 2000,
+        "h": 1333,
+        "place": 3,
+        "focus": [
+          0.543,
+          0.271
+        ]
+      },
+      {
+        "block": "43725e57-2512-8006-bc08-d9bef65231bc",
+        "edited": "2026-12-15T17:37:00.000Z",
+        "kind": "photo",
+        "src": "/media/home/d9bef65231bc.jpg",
+        "w": 1500,
+        "h": 2000,
+        "place": 3,
+        "focus": [
+          0.385,
+          0.366
+        ]
+      },
+      {
+        "block": "43725e57-2512-801b-9113-d348bd78446f",
+        "edited": "2026-12-15T17:37:00.000Z",
+        "kind": "photo",
+        "src": "/media/home/d348bd78446f.jpg",
+        "w": 2000,
+        "h": 1333,
+        "place": 3,
+        "focus": [
+          0.473,
+          0.369
+        ]
+      },
+      {
+        "block": "43725e57-2512-80ec-a139-c0c4bbcab8e4",
+        "edited": "2026-12-15T17:37:00.000Z",
+        "kind": "photo",
+        "src": "/media/home/c0c4bbcab8e4.jpg",
+        "w": 1333,
+        "h": 2000,
+        "place": 3,
+        "focus": [
+          0.339,
+          0.507
+        ]
+      },
+      {
+        "block": "43725e57-2512-808d-abe0-eb48a7e507bf",
+        "edited": "2026-12-15T17:37:00.000Z",
+        "kind": "photo",
+        "src": "/media/home/eb48a7e507bf.jpg",
+        "w": 1125,
+        "h": 2000,
+        "place": 3,
+        "focus": [
+          0.483,
+          0.487
+        ]
+      },
+      {
+        "block": "43725e57-2512-8012-95a1-e1f2c48fdd68",
+        "edited": "2026-12-15T17:38:00.000Z",
+        "kind": "photo",
+        "src": "/media/home/e1f2c48fdd68.jpg",
+        "w": 1206,
+        "h": 1809,
+        "place": 3,
+        "focus": [
+          0.569,
+          0.34
+        ]
+      },
+      {
+        "block": "43725e57-2512-804c-8172-ea638ca25677",
+        "edited": "2026-12-15T17:38:00.000Z",
+        "kind": "photo",
+        "src": "/media/home/ea638ca25677.jpg",
+        "w": 1500,
+        "h": 2000,
+        "place": 3,
+        "focus": [
+          0.271,
+          0.41
+        ]
+      },
+      {
+        "block": "43725e57-2512-80cb-85ee-f4c9ac8de460",
+        "edited": "2026-12-15T17:39:00.000Z",
+        "kind": "photo",
+        "src": "/media/home/f4c9ac8de460.jpg",
+        "w": 1125,
+        "h": 2000,
+        "place": 3,
+        "focus": [
+          0.45,
+          0.223
+        ]
       }
     ]
   },
@@ -436,6 +583,10 @@
         ],
         "labels": []
       }
+    },
+    "matcha-gelato": {
+      "media": [],
+      "text": []
     },
     "chocolate": {
       "media": [],

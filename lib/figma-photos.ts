@@ -9,6 +9,8 @@ import notionMedia from "./notion-media.json";
  */
 export interface Asset {
   src: string;
+  /** Where to center a crop, as fractions from the top left: the faces in it (scripts/faces.mjs). */
+  focus?: [number, number];
   w: number;
   h: number;
   /** A transparent PNG: it floats and falls instead of sitting in a frame. */
@@ -74,6 +76,7 @@ interface NotionMedia {
   caption?: string;
   /** "opening", a chapter number (0 is the first), or "any". */
   place: "opening" | "any" | number;
+  focus?: number[];
 }
 
 const MANIFEST = notionMedia as {
@@ -111,21 +114,58 @@ export function flavorStory(slug: string): FlavorText[] {
 }
 
 function notionAsset(m: NotionMedia): Asset {
-  return { src: m.src, w: m.w, h: m.h, cutout: false, name: m.caption ?? "", tags: [], video: m.video, caption: m.caption };
+  return {
+    src: m.src,
+    w: m.w,
+    h: m.h,
+    cutout: false,
+    name: m.caption ?? "",
+    tags: [],
+    video: m.video,
+    caption: m.caption,
+    focus: m.focus?.length === 2 ? [m.focus[0], m.focus[1]] : undefined,
+  };
 }
 
 /**
  * A site page's photos (Homepage: a "Page" row in Notion's Historias)
  * dealt out to its sections, each photo to one section only. Media under the
  * page's n-th heading goes to its n-th section; the rest is dealt in turn.
- * With nothing in Notion, `fallback` is dealt instead.
+ * With nothing in Notion, `fallback` is dealt instead. Media under a
+ * `reserved` heading is left out, for a part of the page that shows it its own
+ * way (see pageMediaAt).
  */
-export function dealPageMedia(page: string, sections: number, fallback: Asset[]): Asset[][] {
-  const list = NOTION[page] ?? [];
+export function dealPageMedia(page: string, sections: number, fallback: Asset[], reserved: number[] = []): Asset[][] {
+  const list = (NOTION[page] ?? []).filter((m) => !reserved.includes(m.place as number));
   const hands = Array.from({ length: sections }, (_, i) => list.filter((m) => m.place === i).map(notionAsset));
   const rest = list.length ? list.filter((m) => typeof m.place !== "number" || m.place >= sections).map(notionAsset) : fallback;
   rest.forEach((asset, i) => hands[i % sections].push(asset));
   return hands;
+}
+
+/**
+ * Deals items out to parts in proportion to their weights (say, how many
+ * screens each part lasts), so a part twice as long gets twice as many. Turns
+ * alternate as evenly as they can, so neighbours in the list land in
+ * different parts.
+ */
+export function dealByWeight<T>(items: T[], weights: number[]): T[][] {
+  const hands: T[][] = weights.map(() => []);
+  const total = weights.reduce((a, b) => a + b, 0);
+  if (!total) return hands;
+  const credit = weights.map(() => 0);
+  for (const item of items) {
+    weights.forEach((w, j) => (credit[j] += w));
+    const pick = credit.indexOf(Math.max(...credit));
+    credit[pick] -= total;
+    hands[pick].push(item);
+  }
+  return hands;
+}
+
+/** A page's media under its n-th heading in Notion, in page order. */
+export function pageMediaAt(page: string, heading: number): Asset[] {
+  return (NOTION[page] ?? []).filter((m) => m.place === heading).map(notionAsset);
 }
 
 /**
