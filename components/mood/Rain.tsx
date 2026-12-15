@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { LoreShape, type LoreKind } from "@/components/lore/LoreObject";
 import { Merge, Motion } from "@/components/mood/Motion";
 import { Ph } from "@/components/mood/MoodBoard";
-import { figmaPhoto } from "@/lib/figma-photos";
+import { ratioOf, type Asset } from "@/lib/figma-photos";
 
 /**
  * The home page's rain: photos, fruit, polaroids and scoops scattered over
@@ -37,10 +37,10 @@ function seeded(seed: number) {
 }
 
 type Drop =
-  | { kind: "photo"; label: string; ratio: string; effect: "reveal" | "parallax"; speed: number; rotate: number }
-  | { kind: "polaroid"; caption: string; speed: number; rotate: number; accent: string }
-  | { kind: "merge"; label: string; accent: string }
-  | { kind: "fruit"; fruit: LoreKind; spin: number; speed: number; rotate: number };
+  | { kind: "photo"; label: string; ratio: string; effect: "reveal" | "parallax"; speed: number; rotate: number; src?: string }
+  | { kind: "polaroid"; caption: string; speed: number; rotate: number; accent: string; src?: string }
+  | { kind: "merge"; label: string; accent: string; src?: string }
+  | { kind: "fruit"; fruit: LoreKind; spin: number; speed: number; rotate: number; src?: string };
 
 interface Placed {
   drop: Drop;
@@ -55,9 +55,12 @@ interface Placed {
  * Scatters drops over a 3-column grid of cells with jitter, so the rain is
  * dense but things rarely pile exactly on top of each other.
  */
-function scatter(seed: number, labels: string[], captions: string[], rows: number): Placed[] {
+function scatter(seed: number, labels: string[], captions: string[], rows: number, photos: Asset[], cutouts: Asset[]): Placed[] {
   const rand = seeded(seed);
   const pick = <T,>(list: T[]) => list[Math.floor(rand() * list.length)];
+  // Real photos, when the Figma topics have some: each drop takes the next one.
+  let next = Math.floor(rand() * Math.max(1, photos.length));
+  const photo = () => (photos.length ? photos[next++ % photos.length] : undefined);
   const placed: Placed[] = [];
   let label = Math.floor(rand() * labels.length);
   let caption = Math.floor(rand() * captions.length);
@@ -70,6 +73,7 @@ function scatter(seed: number, labels: string[], captions: string[], rows: numbe
 
       if (roll < 0.45) {
         const width = 16 + rand() * 16;
+        const real = photo();
         placed.push({
           left: Math.min(baseLeft, 100 - width),
           top,
@@ -78,7 +82,8 @@ function scatter(seed: number, labels: string[], captions: string[], rows: numbe
           drop: {
             kind: "photo",
             label: labels[label++ % labels.length],
-            ratio: pick(RATIOS),
+            ratio: real ? ratioOf(real) : pick(RATIOS),
+            src: real?.src,
             effect: rand() < 0.4 ? "reveal" : "parallax",
             speed: rand() * 3.2 - 1.2,
             rotate: rand() < 0.5 ? 0 : rand() * 8 - 4,
@@ -90,7 +95,7 @@ function scatter(seed: number, labels: string[], captions: string[], rows: numbe
           top,
           width: 14 + rand() * 6,
           front: false,
-          drop: { kind: "polaroid", caption: captions[caption++ % captions.length], speed: rand() * 2 - 0.5, rotate: rand() * 16 - 8, accent: pick(ACCENTS) },
+          drop: { kind: "polaroid", caption: captions[caption++ % captions.length], speed: rand() * 2 - 0.5, rotate: rand() * 16 - 8, accent: pick(ACCENTS), src: photo()?.src },
         });
       } else if (roll < 0.72) {
         placed.push({
@@ -98,7 +103,7 @@ function scatter(seed: number, labels: string[], captions: string[], rows: numbe
           top,
           width: 18 + rand() * 6,
           front: false,
-          drop: { kind: "merge", label: labels[label++ % labels.length], accent: pick(ACCENTS) },
+          drop: { kind: "merge", label: labels[label++ % labels.length], accent: pick(ACCENTS), src: photo()?.src },
         });
       } else {
         placed.push({
@@ -106,7 +111,7 @@ function scatter(seed: number, labels: string[], captions: string[], rows: numbe
           top,
           width: 5 + rand() * 5,
           front: rand() < 0.35,
-          drop: { kind: "fruit", fruit: pick(FRUIT), spin: (rand() < 0.5 ? -1 : 1) * (120 + rand() * 260), speed: 0.6 + rand() * 1.4, rotate: rand() * 60 - 30 },
+          drop: { kind: "fruit", fruit: pick(FRUIT), spin: (rand() < 0.5 ? -1 : 1) * (120 + rand() * 260), speed: 0.6 + rand() * 1.4, rotate: rand() * 60 - 30, src: cutouts.length && rand() < 0.7 ? pick(cutouts).src : undefined },
         });
       }
     }
@@ -114,25 +119,25 @@ function scatter(seed: number, labels: string[], captions: string[], rows: numbe
   return placed;
 }
 
-function DropView({ placed, index, scope }: { placed: Placed; index: number; scope?: string }) {
+function DropView({ placed, index }: { placed: Placed; index: number }) {
   const { drop } = placed;
   const style: CSSProperties = {
     left: `${placed.left}%`,
     top: `${placed.top}%`,
-    width: drop.kind === "fruit" ? `max(${placed.width}%, 2.75rem)` : `max(${placed.width}%, 7.5rem)`,
+    width: drop.kind === "fruit" ? `max(${drop.src ? placed.width * 1.8 : placed.width}%, ${drop.src ? "5rem" : "2.75rem"})` : `max(${placed.width}%, 7.5rem)`,
   };
 
   if (drop.kind === "photo") {
     return (
       <Motion effect={drop.effect} speed={drop.speed} rotate={drop.rotate} className="absolute" style={style}>
-        <Ph ratio={drop.ratio} label={drop.label} tone={index} slot={scope && `${scope} / Rain / ${drop.label}`} />
+        <Ph ratio={drop.ratio} label={drop.label} src={drop.src} tone={index} />
       </Motion>
     );
   }
   if (drop.kind === "polaroid") {
     return (
       <Motion effect="drift" speed={drop.speed} spin={6} rotate={drop.rotate} className="absolute" style={{ ...style, "--s-accent": drop.accent } as CSSProperties}>
-        <LoreShape item={{ kind: "polaroid", depth: "front", x: 0, y: 0, w: 100, caption: drop.caption, image: figmaPhoto(scope && `${scope} / Polaroids / ${drop.caption}`) }} />
+        <LoreShape item={{ kind: "polaroid", depth: "front", x: 0, y: 0, w: 100, caption: drop.caption, image: drop.src }} />
       </Motion>
     );
   }
@@ -141,14 +146,19 @@ function DropView({ placed, index, scope }: { placed: Placed; index: number; sco
       <Merge
         className="absolute"
         style={{ ...style, "--s-accent": drop.accent } as CSSProperties}
-        base={<Ph ratio="4/5" label={drop.label} tone={index + 1} slot={scope && `${scope} / Rain / ${drop.label}`} />}
+        base={<Ph ratio="4/5" label={drop.label} src={drop.src} tone={index + 1} />}
         overlay={<LoreShape item={{ kind: "scoop", depth: "front", x: 0, y: 0, w: 100 }} />}
       />
     );
   }
   return (
     <Motion effect="fall" spin={drop.spin} speed={drop.speed} rotate={drop.rotate} className="absolute" style={style}>
-      <LoreShape item={{ kind: drop.fruit, depth: "front", x: 0, y: 0, w: 100 }} />
+      {drop.src ? (
+        // eslint-disable-next-line @next/next/no-img-element -- a transparent cut-out from the Figma Assets page
+        <img src={drop.src} alt="" className="w-full drop-shadow-[0_14px_18px_rgba(20,10,5,0.25)]" />
+      ) : (
+        <LoreShape item={{ kind: drop.fruit, depth: "front", x: 0, y: 0, w: 100 }} />
+      )}
     </Motion>
   );
 }
@@ -165,19 +175,21 @@ interface RainProps {
   /** The line that holds still while the rain falls past. */
   children?: ReactNode;
   className?: string;
-  /** Page key on the Figma Assets page ("home"); photos come from its Rain and Polaroids sections. */
-  scope?: string;
+  /** Real photos for the photo, polaroid and scoop drops. Gray blocks until there are some. */
+  photos?: Asset[];
+  /** Transparent cut-outs that fall instead of (most of) the drawn fruit. */
+  cutouts?: Asset[];
 }
 
-export function Rain({ seed, labels, captions, rows = 4, children, className = "", scope }: RainProps) {
-  const drops = scatter(seed, labels, captions, rows);
+export function Rain({ seed, labels, captions, rows = 4, children, className = "", photos = [], cutouts = [] }: RainProps) {
+  const drops = scatter(seed, labels, captions, rows, photos, cutouts);
   return (
     <section className={`relative ${className}`} style={{ height: `${rows * 45 + 60}svh` }}>
       <div aria-hidden className="pointer-events-none absolute inset-0 z-10">
         {drops
           .filter((d) => !d.front)
           .map((d, i) => (
-            <DropView key={i} placed={d} index={i} scope={scope} />
+            <DropView key={i} placed={d} index={i} />
           ))}
       </div>
 
@@ -191,7 +203,7 @@ export function Rain({ seed, labels, captions, rows = 4, children, className = "
         {drops
           .filter((d) => d.front)
           .map((d, i) => (
-            <DropView key={i} placed={d} index={i} scope={scope} />
+            <DropView key={i} placed={d} index={i} />
           ))}
       </div>
     </section>

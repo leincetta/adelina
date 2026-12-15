@@ -12,10 +12,11 @@
 //   public/brand/logo-*.svg    one SVG per Logo variant (Cherry, Bone, Ink)
 //   components/Logo.tsx        the header/footer wordmark, painted with
 //                              var(--color-cherry)
-//   public/photos/*.jpg        every photo dropped into a box on the "Assets"
-//                              page (as an image fill), resized for the web
-//   lib/figma-photos.json      which photo goes in which spot on the site, keyed
-//                              by the box's layer name: "page / section / label"
+//   public/photos/*            every image dropped into a section on the
+//                              "Assets" page, resized for the web (photos as
+//                              .jpg, transparent cut-outs as .webp)
+//   lib/figma-photos.json      the images of each topic (section), in order,
+//                              with their size; the pages lay them out
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import sharp from "sharp";
@@ -106,46 +107,76 @@ ${paths.map((d) => `      <path d="${d}" fill="var(--color-cherry)" />`).join("\
 await writeFile(path.join(root, "components/Logo.tsx"), component);
 console.log("Logo: components/Logo.tsx");
 
-// 4. Photos from the Assets page
+// 4. Photos and cut-outs from the Assets page, one Figma section per topic
 if (config.assetsPage) {
   const { nodes: pageNodes } = await figma(`/files/${config.fileKey}/nodes?ids=${config.assetsPage}`);
   const assets = pageNodes[config.assetsPage]?.document;
   if (!assets) throw new Error(`Assets page ${config.assetsPage} not found in the brand file.`);
 
-  // Every slot box with a photo in it: layer name -> Figma image ref.
-  const slots = {};
-  (function walk(node) {
-    if (node.type === "INSTANCE") {
+  // Every image in a section, in reading order: top to bottom, then left to right.
+  const found = {}; // topic -> [{ ref, name, x, y }]
+  for (const section of assets.children.filter((n) => n.type === "SECTION")) {
+    const topic = section.name.split(/\s+[—–-]\s+/)[0].trim().toLowerCase();
+    const list = (found[topic] ??= []);
+    (function walk(node) {
       const fill = [...(node.fills ?? [])].reverse().find((f) => f.type === "IMAGE" && f.imageRef && f.visible !== false);
-      if (fill) {
-        if (slots[node.name] && slots[node.name] !== fill.imageRef) console.warn(`Two boxes are named "${node.name}"; using the first.`);
-        slots[node.name] ??= fill.imageRef;
+      if (fill && node.visible !== false) {
+        const box = node.absoluteBoundingBox ?? { x: 0, y: 0, height: 0 };
+        list.push({ ref: fill.imageRef, name: node.name, x: box.x, y: box.y, h: box.height });
+        return;
       }
-      return;
-    }
-    node.children?.forEach(walk);
-  })(assets);
+      node.children?.forEach(walk);
+    })(section);
+    // Same row if the tops are within a third of the image height.
+    list.sort((a, b) => (Math.abs(a.y - b.y) < Math.max(40, Math.min(a.h, b.h) / 3) ? a.x - b.x : a.y - b.y));
+  }
 
   const dir = path.join(root, "public/photos");
   await mkdir(dir, { recursive: true });
-  const refs = [...new Set(Object.values(slots))];
-  if (refs.length) {
-    const { meta } = await figma(`/files/${config.fileKey}/images`);
-    for (const ref of refs) {
-      const file = path.join(dir, `${ref}.jpg`);
-      if (existsSync(file)) continue; // same image ref = same bytes
-      const url = meta.images[ref];
-      if (!url) throw new Error(`Figma has no download link for image ${ref}.`);
-      const original = Buffer.from(await (await fetch(url)).arrayBuffer());
-      await sharp(original).rotate().resize({ width: 2000, height: 2000, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 82, mozjpeg: true }).toFile(file);
-    }
-  }
-  // Photos that left every box go away.
-  for (const name of await readdir(dir)) {
-    if (name.endsWith(".jpg") && !refs.includes(name.slice(0, -4))) await rm(path.join(dir, name));
-  }
+  const refs = [...new Set(Object.values(found).flat().map((i) => i.ref))];
+  const info = {}; // ref -> { file, w, h, cutout }
+  const infoPath = path.join(dir, "index.json"); // cache, so unchanged images aren't downloaded again
+  const cache = existsSync(infoPath) ? JSON.parse(await readFile(infoPath, "utf8")) : {};
+  const missing = refs.filter((ref) => !cache[ref] || !existsSync(path.join(dir, cache[ref].file)));
+  const { meta } = missing.length ? await figma(`/files/${config.fileKey}/images`) : { meta: { images: {} } };
 
-  const manifest = Object.fromEntries(Object.keys(slots).sort().map((name) => [name, `/photos/${slots[name]}.jpg`]));
-  await writeFile(path.join(root, "lib/figma-photos.json"), JSON.stringify(manifest, null, 2) + "\n");
-  console.log(`Photos: ${Object.keys(manifest).length} boxes filled, ${refs.length} photos in public/photos`);
+  for (const ref of refs) {
+    if (!missing.includes(ref)) {
+      info[ref] = cache[ref];
+      continue;
+    }
+    const url = meta.images[ref];
+    if (!url) throw new Error(`Figma has no download link for image ${ref}.`);
+    // failOn none: phone photos with slightly broken data still come through.
+    const original = sharp(Buffer.from(await (await fetch(url)).arrayBuffer()), { failOn: "none" }).rotate();
+    const { hasAlpha } = await original.metadata();
+    // A cut-out is an image with real see-through areas, not just an alpha channel.
+    const cutout = Boolean(hasAlpha) && (await original.clone().stats()).channels[3]?.min < 200;
+    const file = `${ref}.${cutout ? "webp" : "jpg"}`;
+    const resized = original.resize({ width: cutout ? 1200 : 2000, height: cutout ? 1200 : 2000, fit: "inside", withoutEnlargement: true });
+    const out = cutout ? resized.webp({ quality: 85, alphaQuality: 90 }) : resized.flatten({ background: "#f6f0e5" }).jpeg({ quality: 82, mozjpeg: true });
+    const { width, height } = await out.toFile(path.join(dir, file));
+    info[ref] = { file, w: width, h: height, cutout };
+  }
+  // Images that left every section go away.
+  const keep = new Set([...refs.map((r) => info[r].file), "index.json"]);
+  for (const name of await readdir(dir)) if (!keep.has(name)) await rm(path.join(dir, name));
+  await writeFile(infoPath, JSON.stringify(info, null, 2) + "\n");
+
+  const topics = Object.fromEntries(
+    Object.entries(found).map(([topic, list]) => [
+      topic,
+      list.map(({ ref, name }) => ({
+        src: `/photos/${info[ref].file}`,
+        w: info[ref].w,
+        h: info[ref].h,
+        cutout: info[ref].cutout,
+        name,
+        tags: name.toLowerCase().match(/\b(hero|wide|tall)\b/g) ?? [],
+      })),
+    ]),
+  );
+  await writeFile(path.join(root, "lib/figma-photos.json"), JSON.stringify({ topics }, null, 2) + "\n");
+  const count = (cut) => Object.values(topics).flat().filter((a) => a.cutout === cut).length;
+  console.log(`Assets: ${count(false)} photos and ${count(true)} cut-outs in ${Object.keys(topics).length} topics`);
 }

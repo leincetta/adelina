@@ -3,7 +3,7 @@ import Link from "next/link";
 import { LoreShape } from "@/components/lore/LoreObject";
 import { Merge, Motion } from "@/components/mood/Motion";
 import { Ph } from "@/components/mood/MoodBoard";
-import { slot } from "@/lib/figma-photos";
+import { ratioOf, type Asset } from "@/lib/figma-photos";
 import { Scene } from "@/components/mood/Scene";
 
 /**
@@ -25,7 +25,6 @@ const ZOOM = "min(1, var(--p) * 1.65)";
 export function ZoomScene({
   label,
   src,
-  scope,
   kicker,
   title,
   body,
@@ -34,8 +33,6 @@ export function ZoomScene({
 }: {
   label: string;
   src?: string;
-  /** "<page> / <section>" on the Figma Assets page. */
-  scope?: string;
   /** Shown above the small photo before it grows. */
   kicker?: string;
   /** Appears over the photo once it fills the screen. */
@@ -62,7 +59,7 @@ export function ZoomScene({
         }}
       >
         <div className="h-full w-full [&>div]:h-full [&>div]:!aspect-auto">
-          <Ph ratio="16/9" label={label} src={src} slot={slot(scope, label)} />
+          <Ph ratio="16/9" label={label} src={src} />
         </div>
         <div className="absolute inset-0 bg-tinta" style={{ opacity: `calc(${ZOOM} * 0.62)` }} />
       </div>
@@ -118,7 +115,7 @@ export interface GalleryItem {
   href?: string;
 }
 
-export function GalleryScene({ title, kicker, items, scope }: { title: string; kicker?: string; items: GalleryItem[]; scope?: string }) {
+export function GalleryScene({ title, kicker, items }: { title: string; kicker?: string; items: GalleryItem[] }) {
   return (
     <Scene length={Math.max(2.5, items.length * 0.55 + 1)} innerClassName="flex flex-col justify-center">
       <div className="px-5 sm:px-8">
@@ -133,7 +130,7 @@ export function GalleryScene({ title, kicker, items, scope }: { title: string; k
           const ratio = item.ratio ?? ["4/5", "1/1", "3/4", "4/3"][i % 4];
           const card = (
             <figure className="shrink-0" style={{ height: "46svh", aspectRatio: ratio, marginTop: i % 2 ? "6svh" : 0 }}>
-              <Ph ratio={ratio} label={item.label} src={item.src} tone={i} slot={slot(scope, item.label)} />
+              <Ph ratio={ratio} label={item.label} src={item.src} tone={i} />
               {item.caption && (
                 <figcaption className="mt-3 max-w-full text-small uppercase tracking-[0.02em]">{item.caption}</figcaption>
               )}
@@ -161,10 +158,11 @@ export interface StackCard {
   href?: string;
   cta?: string;
   label: string;
+  src?: string;
   accent?: string;
 }
 
-export function StackScene({ cards, scope }: { cards: StackCard[]; scope?: string }) {
+export function StackScene({ cards }: { cards: StackCard[] }) {
   const n = cards.length;
   const k = Math.max(1, n - 1) * 1.15;
   return (
@@ -194,7 +192,7 @@ export function StackScene({ cards, scope }: { cards: StackCard[]; scope?: strin
               </div>
               <div className="relative min-h-0 overflow-hidden">
                 <div className="absolute inset-0 [&>div]:h-full [&>div]:!aspect-auto">
-                  <Ph ratio="1/1" label={card.label} tone={i} slot={slot(scope, card.label)} />
+                  <Ph ratio="1/1" label={card.label} src={card.src} tone={i} />
                 </div>
                 <div className="absolute bottom-[8%] left-1/2 w-[46%] -translate-x-1/2">
                   <LoreShape item={{ kind: "scoop", depth: "front", x: 0, y: 0, w: 100 }} />
@@ -215,7 +213,7 @@ export function SplitScene({
   labels,
   flip = false,
   children,
-  scope,
+  assets,
 }: {
   kicker?: string;
   title: string;
@@ -224,8 +222,8 @@ export function SplitScene({
   flip?: boolean;
   /** Extra content under the text, on the fixed side. */
   children?: ReactNode;
-  /** "<page> / <section>" on the Figma Assets page. */
-  scope?: string;
+  /** Photos for the labels, in the same order; their own shape sets the frame. */
+  assets?: (Asset | undefined)[];
 }) {
   const paragraphs = Array.isArray(body) ? body : body ? [body] : [];
   return (
@@ -242,7 +240,8 @@ export function SplitScene({
       </div>
       <div className="flex flex-col gap-[10svh] md:py-[20svh]">
         {labels.map((label, i) => {
-          const photo = <Ph ratio={["4/5", "1/1", "3/4"][i % 3]} label={label} tone={i} slot={slot(scope, label)} />;
+          const asset = assets?.[i];
+          const photo = <Ph ratio={asset ? ratioOf(asset) : ["4/5", "1/1", "3/4"][i % 3]} label={label} src={asset?.src} tone={i} />;
           return i === 1 ? (
             <Merge
               key={i}

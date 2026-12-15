@@ -3,7 +3,8 @@ import Link from "next/link";
 import { FlavorList } from "@/components/FlavorList";
 import { MoodBoard } from "@/components/mood/MoodBoard";
 import { GalleryScene, SplitScene, WordsScene, ZoomScene } from "@/components/mood/Scenes";
-import { heroBoard } from "@/lib/mood";
+import { fillBoard, heroBoard } from "@/lib/mood";
+import { cutoutsOf, Picker, photosOf, ratioOf } from "@/lib/figma-photos";
 import { STORY_LORE } from "@/lib/lore";
 import { storyWhen } from "@/lib/story-theme";
 import { getAllFlavors, getAllStories, getSiteSettings } from "@/lib/sanity/queries";
@@ -38,18 +39,26 @@ function Slot({ name, hint }: { name: string; hint: string }) {
 export default async function AboutPage() {
   const [settings, stories, flavors] = await Promise.all([getSiteSettings(), getAllStories(), getAllFlavors()]);
 
+  // Photos from the "me" and "kitchen" sections in Figma, handed out top to bottom.
+  const me = new Picker(photosOf("me", "kitchen"));
+  const split = (labels: string[]) => {
+    const assets = labels.map((_, i) => me.take(["4/5", "1/1", "3/4"][i % 3]));
+    const keep = me.active ? labels.map((_, i) => i).filter((i) => assets[i]) : labels.map((_, i) => i);
+    return { labels: keep.map((i) => labels[i]), assets: keep.map((i) => assets[i]) };
+  };
+  const lemonTree = new Picker(photosOf("el-limonero")).take("16/9", "wide")?.src;
+
   return (
     <div className="overflow-x-clip">
       <div className="pt-28">
         <MoodBoard
-          scope="about / Opening"
-          board={heroBoard(
+          board={fillBoard(heroBoard(
             "Each scoop is a story.",
             "Who I am, why I do this, and everything I’ve made so far.",
             ["Me, in the kitchen", "The machine", "Grandpa’s lemon tree", "A first scoop"],
             ["lemon", "lemon-slice", "spoon", "cherry"],
             { kicker: "About", accent: "var(--color-limon)", cta: "Jump to the flavors", href: "#what-i-make" },
-          )}
+          ), me, cutoutsOf("me", "kitchen"))}
         />
       </div>
 
@@ -59,18 +68,17 @@ export default async function AboutPage() {
           kicker="Who I am"
           title={`Hi, I’m ${settings.chefName.split(" ")[0]}.`}
           body={ABOUT_WHO}
-          labels={["Me, portrait", "Me, churning", "Me, at a party"]}
-          scope="about / Who I am"
+          {...split(["Me, portrait", "Me, churning", "Me, at a party"])}
         >
           {ABOUT_WHO.length === 0 && <Slot name="ABOUT_WHO" hint="A short bio: who you are, where you’re from, how gelato started." />}
         </SplitScene>
       </div>
 
-      <ZoomScene kicker="Where it started" label="The lemon tree in Villa Adelina" title="It started with a lemon tree." scope="about / Zoom" />
+      <ZoomScene kicker="Where it started" label="The lemon tree in Villa Adelina" title="It started with a lemon tree." src={lemonTree} />
 
       {/* Why I do this */}
       <div className="mt-32 md:mt-48">
-        <SplitScene kicker="Why I do this" title="Gelato is the excuse." body={ABOUT_WHY} labels={["A long table", "Two spoons, one cup", "The last spoonful"]} flip scope="about / Why I do this">
+        <SplitScene kicker="Why I do this" title="Gelato is the excuse." body={ABOUT_WHY} {...split(["A long table", "Two spoons, one cup", "The last spoonful"])} flip>
           {ABOUT_WHY.length === 0 && <Slot name="ABOUT_WHY" hint="Why you make gelato: the punctum, being a kid again, bringing people together." />}
         </SplitScene>
       </div>
@@ -93,12 +101,16 @@ export default async function AboutPage() {
         <GalleryScene
           kicker="Where they went"
           title="The stories so far."
-          scope="about / Gallery"
-          items={stories.map((story) => ({
+          items={stories.map((story) => {
+            const main = new Picker(photosOf(story.slug)).first();
+            return {
+            src: main?.src,
+            ratio: main ? ratioOf(main) : undefined,
             label: STORY_LORE[story.slug]?.find((i) => i.caption)?.caption ?? story.place ?? "The table",
             caption: `${storyWhen(story)} · ${story.title}`,
             href: `/stories/${story.slug}`,
-          }))}
+            };
+          })}
         />
       </div>
 

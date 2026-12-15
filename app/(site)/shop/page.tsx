@@ -7,8 +7,8 @@ import { PintDropCard } from "@/components/PintDropCard";
 import { CartProvider } from "@/components/CartContext";
 import { CartPanel } from "@/components/CartPanel";
 import { MoodBoard } from "@/components/mood/MoodBoard";
-import { photoStrip } from "@/lib/mood";
-import { figmaPhoto } from "@/lib/figma-photos";
+import { fillBoard, photoStrip } from "@/lib/mood";
+import { photosOf, Picker } from "@/lib/figma-photos";
 
 export const metadata: Metadata = {
   title: "Shop",
@@ -24,6 +24,12 @@ export const dynamic = "force-dynamic";
  */
 export default async function ShopPage() {
   const [drops, flavors] = await Promise.all([getActivePintDrops(), getAllFlavors()]);
+  // Pint photos from the "pints" section in Figma, matched by flavor name in the layer name.
+  const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const pintPhotos = photosOf("pints");
+  const pintPhoto = (flavor: string) => pintPhotos.find((a) => plain(a.name).includes(plain(flavor)));
+  const usedForPints = new Set(drops.map((d) => pintPhoto(d.flavorName)?.src));
+  const moodPhotos = new Picker(pintPhotos.filter((a) => !usedForPints.has(a.src)).concat(photosOf("kitchen")));
   const pintsLeft = drops.reduce((sum, d) => sum + d.quantityAvailable, 0);
   const headline =
     pintsLeft === 0 ? "The freezer is empty." : pintsLeft === 1 ? "Last pint." : `${pintsLeft} pints left.`;
@@ -67,7 +73,7 @@ export default async function ShopPage() {
                 const flavor = flavors.find((f) => f.name === drop.flavorName);
                 return (
                   <Reveal key={drop.notionPageId} delay={i * 80}>
-                    <PintDropCard drop={drop} flavor={flavor} imageUrl={flavor?.heroImageUrl ?? figmaPhoto(`shop / Pints / ${drop.flavorName} pint`)} />
+                    <PintDropCard drop={drop} flavor={flavor} imageUrl={flavor?.heroImageUrl ?? pintPhoto(drop.flavorName)?.src} />
                   </Reveal>
                 );
               })}
@@ -76,10 +82,9 @@ export default async function ShopPage() {
         </section>
 
         <MoodBoard
-          scope="shop / Below"
           className="mt-24 md:mt-32"
           // No falling fruit here: it would drift up over the pints and the cart button.
-          board={{ ...photoStrip(["A pint, lid off", "Packing the pints", "Pickup, Brooklyn"], [], true), things: [] }}
+          board={fillBoard({ ...photoStrip(["A pint, lid off", "Packing the pints", "Pickup, Brooklyn"], [], true), things: [] }, moodPhotos)}
         />
       </div>
 

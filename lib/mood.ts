@@ -2,6 +2,7 @@ import type { LoreKind } from "@/components/lore/LoreObject";
 import { STORY_LORE } from "@/lib/lore";
 import { storyWhen } from "@/lib/story-theme";
 import type { Story } from "@/lib/types";
+import { ratioOf, type Asset, type Picker } from "@/lib/figma-photos";
 
 /**
  * Mood boards: the layouts every page is built from. A board is a 12-column
@@ -59,6 +60,8 @@ export interface Thing {
   spin?: number;
   speed?: number;
   rotate?: number;
+  /** A transparent cut-out from Figma, drawn instead of the `kind` shape. */
+  src?: string;
 }
 
 export interface Board {
@@ -224,4 +227,24 @@ export function photoStrip(labels: string[], objects: LoreKind[], flip = false):
       { type: "photo", c: f("4 / span 4"), r: 2, mt: "-8vw", cm: "3 / -1", ratio: "1/1", effect: "parallax", speed: 1.6, rotate: 3, label: l(2) },
     ],
   };
+}
+
+/**
+ * Puts real photos into a board: each photo spot gets the remaining photo
+ * closest to its shape (the first spot gets `main`, or one tagged "hero") and takes
+ * on that photo's own shape. Once a topic has photos, spots left without one
+ * are dropped instead of showing gray. Cut-outs replace the drawn objects.
+ */
+export function fillBoard(board: Board, pick: Picker, cutouts: Asset[] = [], main?: Asset): Board {
+  let first = true;
+  const tiles = board.tiles.flatMap((tile): Tile[] => {
+    if (tile.type === "text") return [tile];
+    if (tile.src) return [tile];
+    const photo = first && main ? main : pick.take(tile.ratio, first ? "hero" : undefined);
+    first = false;
+    if (photo) return [{ ...tile, src: photo.src, ratio: ratioOf(photo) }];
+    return pick.active ? [] : [tile];
+  });
+  const things = cutouts.length ? board.things.map((t, i) => ({ ...t, src: cutouts[i % cutouts.length].src })) : board.things;
+  return { ...board, tiles, things };
 }
