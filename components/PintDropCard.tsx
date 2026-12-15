@@ -11,9 +11,11 @@ interface PintDropCardProps {
   flavor?: Flavor;
   /** Pint photo: the flavor's own, or the one on the Figma Assets page. */
   imageUrl?: string;
+  /** A slight tilt on the photo only, like a print; the price and the button stay straight. */
+  tilt?: number;
 }
 
-export function PintDropCard({ drop, flavor, imageUrl = flavor?.heroImageUrl }: PintDropCardProps) {
+export function PintDropCard({ drop, flavor, imageUrl = flavor?.heroImageUrl, tilt = 0 }: PintDropCardProps) {
   const { addItem, items } = useCart();
   const [quantity, setQuantity] = useState(1);
   const [justAdded, setJustAdded] = useState(false);
@@ -31,14 +33,16 @@ export function PintDropCard({ drop, flavor, imageUrl = flavor?.heroImageUrl }: 
 
   return (
     <div>
-      <MediaFrame
-        src={imageUrl}
-        alt={drop.flavorName}
-        tone={toneForFlavor(slug)}
-        label={drop.flavorName}
-        className="aspect-[4/3] sm:aspect-[4/5]"
-        sizes="(min-width: 640px) 50vw, 100vw"
-      />
+      <div style={{ rotate: `${tilt}deg` }}>
+        <MediaFrame
+          src={imageUrl}
+          alt={drop.flavorName}
+          tone={toneForFlavor(slug)}
+          label={drop.flavorName}
+          className="aspect-[4/3] sm:aspect-[4/5]"
+          sizes="(min-width: 640px) 50vw, 100vw"
+        />
+      </div>
 
       <div className="mt-4 flex items-start justify-between gap-3">
         <div>

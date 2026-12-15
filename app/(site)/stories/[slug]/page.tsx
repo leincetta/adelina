@@ -114,10 +114,10 @@ export default async function StoryPage({ params }: StoryPageProps) {
         </Rain>
       )}
 
-      {/* A chapter is a paragraph to read, so the rain stays behind it. */}
+      {/* A chapter is a paragraph to read: it sits in a clear lane on the cream, with the rain on both sides. */}
       {chapters.map((c, i) => (
-        <Rain key={i} {...rain} seed={seed + 23 * (i + 2)} rows={3} behind>
-          <div className="mx-auto max-w-[40ch] bg-[var(--s-bg)] px-6 py-8 text-left">
+        <Rain key={i} {...rain} seed={seed + 23 * (i + 2)} rows={3} lane={[27, 73]}>
+          <div className="mx-auto max-w-[38ch] text-left">
             {c.label && <p className="text-small uppercase tracking-[0.02em] s-muted">{c.label}</p>}
             <h2 className="s-display mt-3 text-balance text-[clamp(2rem,4.5vw,3.6rem)] leading-[0.9]">{c.heading}</h2>
             {c.body && <p className="mt-5 text-body">{c.body}</p>}

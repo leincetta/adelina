@@ -216,17 +216,30 @@ interface RainProps {
   drawn?: boolean;
   /** Keep everything behind the line, so a paragraph held in the middle stays readable. */
   behind?: boolean;
+  /**
+   * A clear lane down the middle, from and to (% of the width), for a
+   * paragraph: nothing falls there, so the words sit on the cream with no box
+   * behind them. On a phone, where the words take the whole width, only the
+   * fruit stays.
+   */
+  lane?: [number, number];
 }
 
-export function Rain({ seed, labels, captions, rows = 4, children, className = "", photos = [], cutouts = [], deck, drawn = true, behind = false }: RainProps) {
-  const drops = scatter(seed, labels, captions, rows, photos, deck ?? new Deck(cutouts), drawn).map((d) => (behind ? { ...d, front: false } : d));
+export function Rain({ seed, labels, captions, rows = 4, children, className = "", photos = [], cutouts = [], deck, drawn = true, behind = false, lane }: RainProps) {
+  const drops = scatter(seed, labels, captions, rows, photos, deck ?? new Deck(cutouts), drawn)
+    .map((d) => (behind || lane ? { ...d, front: false } : d))
+    .filter((d) => !lane || d.left + d.width * (d.drop.kind === "fruit" ? 1.8 : 1) < lane[0] || d.left > lane[1]);
+  // With a lane, a phone keeps only the fruit: everything else would sit under the words.
+  const hide = (d: Placed) => (lane && d.drop.kind !== "fruit" ? "contents max-md:hidden" : "contents");
   return (
     <section className={`relative ${className}`} style={{ height: `${rows * 45 + 60}svh` }}>
       <div aria-hidden className="pointer-events-none absolute inset-0 z-10">
         {drops
           .filter((d) => !d.front)
           .map((d, i) => (
-            <DropView key={i} placed={d} index={i} />
+            <div key={i} className={hide(d)}>
+              <DropView placed={d} index={i} />
+            </div>
           ))}
       </div>
 

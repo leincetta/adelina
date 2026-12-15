@@ -5,9 +5,9 @@ import { Reveal } from "@/components/Reveal";
 import { PintDropCard } from "@/components/PintDropCard";
 import { CartProvider } from "@/components/CartContext";
 import { CartPanel } from "@/components/CartPanel";
-import { MoodBoard } from "@/components/mood/MoodBoard";
-import { fillBoard, photoStrip } from "@/lib/mood";
-import { photosOf, Picker } from "@/lib/figma-photos";
+import { Motion } from "@/components/mood/Motion";
+import { Rain } from "@/components/mood/Rain";
+import { cutoutsForStory, cutoutsOf, cutoutWidth, Deck, fruitOf, photosOf } from "@/lib/figma-photos";
 import { siteConfig } from "@/lib/site-config";
 
 export const metadata: Metadata = {
@@ -20,7 +20,10 @@ export const dynamic = "force-dynamic";
 
 /**
  * The shop works like a shop: what's left and an "Add to cart" button are
- * visible without scrolling. The mood board photos come after.
+ * visible without scrolling, and everything you click or type stays straight
+ * and still. The home's feeling comes in lightly around it: the pint photos
+ * tilt a little and step down, the pints' own fruit drifts in the margins
+ * (never over a button), and a light rain of photos closes the page.
  */
 export default async function ShopPage() {
   const [drops, flavors] = await Promise.all([getActivePintDrops(), getAllFlavors()]);
@@ -29,7 +32,12 @@ export default async function ShopPage() {
   const pintPhotos = photosOf("pints");
   const pintPhoto = (flavor: string) => pintPhotos.find((a) => plain(a.name).includes(plain(flavor)));
   const usedForPints = new Set(drops.map((d) => pintPhoto(d.flavorName)?.src));
-  const moodPhotos = new Picker(pintPhotos.filter((a) => !usedForPints.has(a.src)).concat(photosOf("kitchen")));
+  const moodPhotos = pintPhotos.filter((a) => !usedForPints.has(a.src)).concat(photosOf("kitchen"));
+  // The fruit of the flavors on sale (a lemon for lemon sorbet), else two from the shared fruit. Single pieces only.
+  const own = cutoutsForStory("shop", drops.map((d) => d.flavorName).join(" · ")).filter((c) => !c.tags.includes("many"));
+  const pool = [...own, ...cutoutsOf("vibe").filter((c) => !c.tags.includes("many") && !c.tags.includes("still"))];
+  // Two different fruits (not a lemon and a lemon slice).
+  const margin = pool.filter((c, i) => pool.findIndex((o) => fruitOf(o) === fruitOf(c)) === i).slice(0, 2);
   const pintsLeft = drops.reduce((sum, d) => sum + d.quantityAvailable, 0);
   const headline =
     pintsLeft === 0 ? "The freezer is empty." : pintsLeft === 1 ? "Last pint." : `${pintsLeft} pints left.`;
@@ -37,7 +45,7 @@ export default async function ShopPage() {
   return (
     <CartProvider>
       <div className="overflow-x-clip pb-16">
-        <section className="grid gap-10 px-5 pt-28 sm:px-8 md:min-h-svh md:grid-cols-12 md:items-center md:gap-6 md:pt-32 md:pb-12">
+        <section className="relative z-40 grid gap-10 px-5 pt-28 sm:px-8 md:min-h-svh md:grid-cols-12 md:items-center md:gap-6 md:pt-32 md:pb-12">
           <div className="md:col-span-5">
             <p className="text-small uppercase tracking-[0.02em] text-content-dim">Shop</p>
             <h1 className="mt-3 max-w-[10ch] text-balance text-display leading-[0.86]">{headline}</h1>
@@ -70,23 +78,61 @@ export default async function ShopPage() {
           </div>
 
           {drops.length > 0 && (
-            <div id="pints" className="grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 md:col-span-7">
+            // Not a perfect row: every other pint steps down, and each photo leans its own way.
+            <div id="pints" className="relative z-10 grid grid-cols-1 gap-x-8 gap-y-12 sm:grid-cols-2 md:col-span-7">
               {drops.map((drop, i) => {
                 const flavor = flavors.find((f) => f.name === drop.flavorName);
                 return (
-                  <Reveal key={drop.notionPageId} delay={i * 80}>
-                    <PintDropCard drop={drop} flavor={flavor} imageUrl={flavor?.heroImageUrl ?? pintPhoto(drop.flavorName)?.src} />
+                  <Reveal key={drop.notionPageId} delay={i * 80} className={i % 2 === 1 ? "sm:mt-20" : ""}>
+                    <PintDropCard
+                      drop={drop}
+                      flavor={flavor}
+                      imageUrl={flavor?.heroImageUrl ?? pintPhoto(drop.flavorName)?.src}
+                      tilt={[-1.6, 1.8, -1, 1.3][i % 4]}
+                    />
                   </Reveal>
                 );
               })}
             </div>
           )}
+
+          {/* Fruit drifting in the margins: under the words on the left and off the top right, never over a button. */}
+          {margin[0] && (
+            <Motion
+              effect="drift"
+              speed={0.6}
+              rotate={-14}
+              className="pointer-events-none absolute left-[22%] top-[74%] hidden md:block"
+              style={{ width: cutoutWidth(margin[0]) ?? "7rem" }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element -- a transparent cut-out */}
+              <img src={margin[0].src} alt="" aria-hidden className="w-full" />
+            </Motion>
+          )}
+          {margin[1] && (
+            <Motion
+              effect="drift"
+              speed={-0.8}
+              rotate={18}
+              className="pointer-events-none absolute right-[2%] top-[14%] hidden md:block"
+              style={{ width: cutoutWidth(margin[1]) ?? "6rem" }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element -- a transparent cut-out */}
+              <img src={margin[1].src} alt="" aria-hidden className="w-full" />
+            </Motion>
+          )}
         </section>
 
-        <MoodBoard
-          className="mt-24 md:mt-32"
-          // No falling fruit here: it would drift up over the pints and the cart button.
-          board={fillBoard({ ...photoStrip(["A pint, lid off", "Packing the pints", "Pickup, Brooklyn"], [], true), things: [] }, moodPhotos)}
+        {/* A light rain to close. Its fruit drifts up as you scroll, so it passes behind the pints (the section above sits higher). */}
+        <Rain
+          className="mt-16"
+          seed={17}
+          rows={2}
+          photos={moodPhotos}
+          deck={new Deck(margin)}
+          drawn={false}
+          labels={["A pint, lid off", "Packing the pints", "Pickup, Brooklyn", "Pints on ice"]}
+          captions={["Pickup, Brooklyn", "This batch"]}
         />
       </div>
 
