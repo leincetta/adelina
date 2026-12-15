@@ -3,7 +3,7 @@
 import { useEffect, useState, Fragment, type ReactNode } from "react";
 
 export interface GelatoLine {
-  /** The one word, huge: "fun", "memories". */
+  /** The one word, huge: "joy", "memories". */
   word: string;
   /** A few plain sentences under it, said the way I'd say it to a friend. */
   note: string;

@@ -58,6 +58,12 @@ here instead of drawing your own; when a rule and a request clash, ask Leandro.
 - Fruit cut-outs fall through every rain: the story's or flavor's own fruit
   (its deck), never a candy color. Homepage rains ask for more
   (`extraFruit`); fruit stays on the sides. **Phones have no falling fruit.**
+- **One real scale for every object.** Each cut-out has its real size in its
+  name (`· 11cm`, the longest side) and is drawn with one shared centimeter
+  (`CM` in `lib/figma-photos.ts`): a banana is always bigger than a lemon, a
+  lemon than a cup of gelato, a cup than a blackberry. Never resize one object
+  on its own to fit a space: move it, let it run off the screen's edge, or
+  leave it out.
 
 ## Dark parts
 

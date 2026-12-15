@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { LoreShape, type LoreKind } from "@/components/lore/LoreObject";
 import { Motion } from "@/components/mood/Motion";
 import { Ph } from "@/components/mood/MoodBoard";
-import { cutoutWidth, Deck, ratioOf, type Asset } from "@/lib/figma-photos";
+import { cutoutVw, cutoutWidth, Deck, ratioOf, type Asset } from "@/lib/figma-photos";
 
 /**
  * The home page's rain: plain photos and fruit scattered over
@@ -83,13 +83,28 @@ function scatter(
     boxes.every((o) => b.x + b.w + GAP <= o.x || o.x + o.w + GAP <= b.x || b.y + b.h + GAP <= o.y || o.y + o.h + GAP <= b.y);
   const inLane = (left: number, width: number) => Boolean(lane) && !(left + width < lane![0] || left > lane![1]);
 
+  /**
+   * Moves a falling thing out of the lane, toward the side it's nearer: a
+   * spinning one keeps more room, since a turning box sweeps wider. It may run
+   * off the screen's edge, up to half of it.
+   */
+  const clearOfLane = (left: number, width: number, still: boolean) => {
+    if (!lane) return left;
+    const pad = still ? 3 : 3 + width * 0.25;
+    if (left + width / 2 < 50) return Math.max(-width / 2, Math.min(left, lane[0] - pad - width));
+    return Math.min(100 - width / 2, Math.max(left, lane[1] + pad));
+  };
+
   /** One fruit (or a loose handful of a small one) falling from about here. */
   const dropFruit = (baseLeft: number, top: number) => {
     // Dealt from the page's deck, so the same fruit doesn't fall twice close together.
     const card = deck.deal();
     const cut = card?.[0];
-    const left = baseLeft + rand() * 10;
-    const width = 5 + rand() * 5;
+    const guess = 5 + rand() * 5;
+    // Real things keep their real size (one scale for all, see CM); beside a
+    // lane one that doesn't fit runs off the screen's edge instead of shrinking.
+    const width = cutoutVw(cut) ?? guess;
+    const left = clearOfLane(baseLeft + rand() * 10, width, Boolean(cut?.tags.includes("still")));
     rand(); // (once decided whether it fell in front of the words; kept so every page's scatter stays put)
     // No fruit for this page (a story whose flavors have none): leave the gap rather than draw one.
     if (!cut && !drawn) return;
@@ -101,10 +116,11 @@ function scatter(
       const count = 3 + Math.floor(rand() * 3);
       for (let k = 0; k < count; k++) {
         const piece = pick(group);
+        const w = cutoutVw(piece) ?? width * 0.45;
         placed.push({
-          left: Math.min(left + rand() * 12 - 4, 96),
+          left: clearOfLane(Math.min(left + rand() * 12 - 4, 96), w, false),
           top: top + rand() * 0.13 - 0.02,
-          width: width * 0.45,
+          width: w,
           drop: { kind: "fruit", fruit: pick(FRUIT), ...tumble(), src: piece.src, size: cutoutWidth(piece) },
         });
       }
@@ -206,15 +222,13 @@ function DropView({ placed, index, lane }: { placed: Placed; index: number; lane
   const { drop } = placed;
   // Beside a lane, a fruit can't be wider than the room between it and the
   // words, with a margin for its turning (a spinning box sweeps wider).
-  const room = lane ? (placed.left < lane[0] ? lane[0] - placed.left : 100 - placed.left) * 0.7 : undefined;
-  const fit = (w: string) => (room === undefined ? w : `min(${w}, ${room.toFixed(1)}%)`);
   const style: CSSProperties = {
     left: `${placed.left}%`,
     top: `${placed.top}%`,
     // Cut-outs with a real size are drawn to one shared scale (see CM); the rest guess.
     width:
       drop.kind === "fruit"
-        ? fit(drop.size ?? `max(${drop.src ? placed.width * 1.8 : placed.width}%, ${drop.src ? "5rem" : "2.75rem"})`)
+        ? (drop.size ?? `max(${drop.src ? placed.width * 1.8 : placed.width}%, ${drop.src ? "5rem" : "2.75rem"})`)
         : `max(${placed.width}%, 7.5rem)`,
   };
 
@@ -307,13 +321,28 @@ interface RainProps {
 }
 
 export function Rain({ seed, labels, rows: given = 4, children, className = "", photos = [], cutouts = [], deck, drawn = true, lane, placeholders = true, flow = false, extraFruit = 0, phonePhotos = true }: RainProps) {
-  const { placed, rows } = scatter(seed, labels, given, photos, deck ?? new Deck(cutouts), drawn, placeholders, lane, extraFruit);
+  const { placed: scattered, rows } = scatter(seed, labels, given, photos, deck ?? new Deck(cutouts), drawn, placeholders, lane, extraFruit);
+  // A photo stays whole inside its own section: the next part may have a solid
+  // background and would cut it off. Heights are in screen heights, taking a
+  // screen as at most 2.4 times wider than tall, plus room for its parallax.
+  const tall = rows * 45 + 60;
+  const placed = flow
+    ? scattered
+    : scattered.map((d) => {
+        if (d.drop.kind !== "photo") return d;
+        const [rw, rh] = d.drop.ratio.split("/").map(Number);
+        const high = Math.max(d.width, 9.4) * (rh / rw) * 2.4 + 18;
+        return { ...d, top: Math.max(0, Math.min(d.top, ((tall - high) / tall) * 100)) };
+      });
   const drops = placed
     // Fruit keeps an extra 3% from the lane: it spins, and a turning box sweeps wider than it is.
     .filter((d) => {
       if (!lane) return true;
-      const pad = d.drop.kind === "fruit" ? 3 : 0;
-      return d.left + d.width * (d.drop.kind === "fruit" ? 1.8 : 1) < lane[0] - pad || d.left > lane[1] + pad;
+      const fruit = d.drop.kind === "fruit";
+      // Real-size cut-outs were already set clear of the lane; guessed ones draw up to 1.8 times their width.
+      const w = d.drop.kind === "fruit" && !d.drop.size ? d.width * 1.8 : d.width;
+      const pad = fruit ? 2 : 0;
+      return d.left + w < lane[0] - pad || d.left > lane[1] + pad;
     });
   // With a lane, a phone keeps only the fruit: everything else would sit under the words.
   // Phones keep no falling fruit, and with a lane no photos either (they come after the words, PhonePhotos).

@@ -18,6 +18,11 @@
 //   lib/figma-photos.json      the images of each topic (section), in order,
 //                              with their size; the pages lay them out
 //
+// Cut-outs: a transparent PNG falls as it is. A photo booth shot (an object
+// on a plain background) named "… · cut" is lifted out of its background on a
+// Mac (scripts/lift.swift). Either way, name it with its real size ("· 10cm",
+// the longest side) so it falls to scale, and "· still" if it floats upright.
+//
 // Photos go up as they are, only resized (no filter). The
 // "Handwriting" section is special: each image there is a phone photo of a
 // note, named "<story> · <slot>" (optionally "· red" or "· blue"), and comes
@@ -51,6 +56,23 @@ async function figma(endpoint) {
   });
   if (!res.ok) throw new Error(`Figma API ${res.status} on ${endpoint}: ${await res.text()}`);
   return res.json();
+}
+
+/** Lifts the object out with Apple's Vision (scripts/lift.swift); null off a Mac or if none is found. */
+async function lift(jpeg) {
+  if (process.platform !== "darwin") return null;
+  const { execFile } = await import("node:child_process");
+  const { tmpdir } = await import("node:os");
+  const dir = await (await import("node:fs/promises")).mkdtemp(path.join(tmpdir(), "lift-"));
+  const input = path.join(dir, "in.jpg");
+  const output = path.join(dir, "out.png");
+  await writeFile(input, jpeg);
+  const ok = await new Promise((done) =>
+    execFile("swift", [path.join(import.meta.dirname, "lift.swift"), input, output], (error) => done(!error)),
+  );
+  const result = ok && existsSync(output) ? await readFile(output) : null;
+  await rm(dir, { recursive: true, force: true });
+  return result;
 }
 
 const toHex = ({ r, g, b }) =>
@@ -227,6 +249,7 @@ if (config.assetsPage) {
       (handwritten.has(ref) ? cache[ref].ink !== inkOf(ref) || Boolean(cache[ref].framed) !== onPhotos.has(ref) : !cache[ref].cutout && cache[ref].grade !== GRADE),
   );
   const { meta } = missing.length ? await figma(`/files/${config.fileKey}/images`) : { meta: { images: {} } };
+  const namesOf = (ref) => Object.values(found).flat().find((i) => i.ref === ref)?.name ?? ref;
 
   for (const ref of refs) {
     if (!missing.includes(ref)) {
@@ -240,7 +263,7 @@ if (config.assetsPage) {
     const url = meta.images[ref];
     if (!url) throw new Error(`Figma has no download link for image ${ref}.`);
     // failOn none: phone photos with slightly broken data still come through.
-    const original = sharp(Buffer.from(await (await fetch(url)).arrayBuffer()), { failOn: "none" }).rotate();
+    let original = sharp(Buffer.from(await (await fetch(url)).arrayBuffer()), { failOn: "none" }).rotate();
     if (handwritten.has(ref)) {
       // A note: clean ink on transparent, trimmed to the writing.
       const color = inkOf(ref);
@@ -253,9 +276,20 @@ if (config.assetsPage) {
       info[ref] = { file, w: width, h: height, cutout: false, ink: color, ...(framed ? { framed } : {}) };
       continue;
     }
-    const { hasAlpha } = await original.metadata();
+    let { hasAlpha } = await original.metadata();
     // A cut-out is an image with real see-through areas, not just an alpha channel.
-    const cutout = Boolean(hasAlpha) && (await original.clone().stats()).channels[3]?.min < 200;
+    let cutout = Boolean(hasAlpha) && (await original.clone().stats()).channels[3]?.min < 200;
+    // A photo booth shot (one object on a plain background), named "… · cut",
+    // is lifted out of its background here, so it falls like any other cut-out.
+    if (!cutout && /\bcut\b/i.test(namesOf(ref))) {
+      const lifted = await lift(await original.clone().jpeg({ quality: 95 }).toBuffer());
+      if (lifted) {
+        original = sharp(lifted);
+        hasAlpha = true;
+        cutout = true;
+        console.log(`  lifted out of its white background: ${namesOf(ref)}`);
+      }
+    }
     const file = `${ref}.${cutout ? "webp" : "jpg"}`;
     // Cut-outs are trimmed to the object itself, so an image's size is the
     // fruit's size and not the empty space around it (that's what lets the site
@@ -312,6 +346,9 @@ if (config.assetsPage) {
     ]),
   );
   await writeFile(path.join(root, "lib/figma-photos.json"), JSON.stringify({ topics, handwriting }, null, 2) + "\n");
+  // Every falling thing is drawn to one real scale: a cut-out needs its size.
+  for (const item of Object.values(topics).flat())
+    if (item.cutout && !item.cm) console.warn(`  "${item.name}" has no size: name it "… · 10cm" (its longest side) so it falls to scale.`);
   const count = (cut) => Object.values(topics).flat().filter((a) => a.cutout === cut).length;
   console.log(`Assets: ${count(false)} photos and ${count(true)} cut-outs in ${Object.keys(topics).length} topics, ${Object.values(handwriting).flat().length} handwritten notes`);
 }

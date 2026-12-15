@@ -58,7 +58,7 @@ const CUTOUTS = cutoutsOf(...TOPICS, "pints");
  */
 const GELATO_IS: GelatoLine[] = [
   {
-    word: "fun.",
+    word: "joy.",
     note: "Think of the last time someone handed you a cone. You were smiling before the first bite. That face is what I’m after.",
   },
   {
@@ -167,7 +167,7 @@ const ABOUT_ARGENTINA: string[] = [
   "That’s where I learned what gelato is for: sitting around a table, passing the spoon.",
 ];
 const ABOUT_WHY: string[] = [
-  "What moves me is people. The table, the conversation, the joy that shows up when something cold and sweet lands in the middle of it.",
+  "What moves me is people. The table, the conversation, the moment that shows up when something cold and sweet lands in the middle of it.",
   "Gelato is the excuse. The point is being together, and making a little joy while we’re at it.",
 ];
 

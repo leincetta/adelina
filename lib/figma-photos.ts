@@ -201,11 +201,20 @@ export function groupOf(cut: Asset, cutouts: Asset[]): Asset[] {
 }
 
 /**
- * One centimeter of real fruit on screen. Every falling cut-out is drawn with
- * it, so they keep their real proportions to each other at any screen size: a
- * cherry is never bigger than a lemon slice.
+ * One centimeter of a real object on screen. Every falling cut-out is drawn
+ * with it and never resized on its own, so they keep their real proportions to
+ * each other at any screen size: a blackberry is never bigger than a lemon, a
+ * lemon never bigger than a cup of gelato, a banana never smaller than either.
+ * CM_VW is the same in vw, for laying things out.
  */
-export const CM = "clamp(0.9rem, 2vw, 1.75rem)";
+export const CM_VW = 1.4;
+export const CM = `clamp(0.7rem, ${CM_VW}vw, 1.4rem)`;
+
+/** How wide (vw) a cut-out with a real size is drawn; undefined if it has none. */
+export function cutoutVw(a: Asset | undefined): number | undefined {
+  if (!a?.cm) return undefined;
+  return a.cm * (a.w / Math.max(a.w, a.h)) * CM_VW;
+}
 
 /** CSS width of a cut-out drawn to scale, from its real size; undefined if it has none. */
 export function cutoutWidth(a: Asset | undefined): string | undefined {
@@ -227,7 +236,9 @@ export class Deck {
   constructor(cutouts: Asset[]) {
     const word = (a: Asset) => a.name.trim().split(/\s+/)[0].toLowerCase();
     const groups = new Map<string, Asset[]>();
-    for (const a of cutouts) {
+    // Only cut-outs with a real size fall: one without would break the scale
+    // (the Figma sync warns about them until they're named "… · 10cm").
+    for (const a of cutouts.filter((c) => c.cm)) {
       const key = a.tags.includes("many") ? `many:${word(a)}` : a.src;
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key)!.push(a);
