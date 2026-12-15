@@ -88,10 +88,10 @@
           "fat": 10.8,
           "sat": 6.8,
           "carbs": 25,
-          "sugars": 24.9,
+          "sugars": 24.8,
           "protein": 3.9,
           "fiber": 0.1,
-          "sodium": 49
+          "sodium": 48
         },
         "contains": [
           "milk"
@@ -108,10 +108,10 @@
           "fat": 7.4,
           "sat": 4,
           "carbs": 21.4,
-          "sugars": 20.6,
+          "sugars": 20.5,
           "protein": 4.9,
           "fiber": 0.2,
-          "sodium": 104
+          "sodium": 105
         },
         "contains": [
           "milk",
@@ -133,7 +133,7 @@
           "sugars": 22.5,
           "protein": 3.5,
           "fiber": 0.8,
-          "sodium": 98
+          "sodium": 99
         },
         "contains": [
           "milk",
