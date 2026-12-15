@@ -33,7 +33,8 @@ here instead of drawing your own; when a rule and a request clash, ask Leandro.
 - **Phones show photos too.** On a phone the words take the whole width, so
   photos can't sit beside them: they come after the words, as big circles
   stacked left and right down the screen (`PhonePhotos` in `Rain.tsx`, which
-  every `Rain` with a lane adds by itself). Never just hide them on phones.
+  every `Rain` with a lane adds by itself), held still and close to the
+  words, with no empty screens between. Never just hide them on phones.
 
 ## Words
 
@@ -50,13 +51,13 @@ here instead of drawing your own; when a rule and a request clash, ask Leandro.
 - **Menu and corner labels adapt.** They're black, and each turns light by
   itself while what's under it is dark (`lib/backdrop-tone.ts`, read by
   `Header`). Mark new floating labels with `data-adapt`.
+- **The logo** goes home; on the home page it scrolls back to the top.
 
 ## Fruit
 
 - Fruit cut-outs fall through every rain: the story's or flavor's own fruit
   (its deck), never a candy color. Homepage rains ask for more
-  (`extraFruit`); extra fruit stays on the sides and is off on phones, where
-  the words take the whole width.
+  (`extraFruit`); fruit stays on the sides. **Phones have no falling fruit.**
 
 ## Dark parts
 

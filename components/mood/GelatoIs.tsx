@@ -21,7 +21,9 @@ export interface GelatoLine {
  */
 
 /** Screens each word takes: one to hold still, the rest to be pushed away. The home page counts on 1.6 (SCREENS_PER_WORD). */
-const BLOCK = "h-[160svh]";
+// On a phone the words don't hold still: each comes with its photos right after, no empty screens between.
+const BLOCK = "md:h-[160svh]";
+const HOLD = "md:sticky md:top-0 md:h-svh";
 /** Each big word leans a little, one way then the other, like the titles on Stories and Flavors. */
 const TILT = [-4, 3.5, -3, 4, -4.5, 3, -3.5];
 
@@ -55,7 +57,7 @@ export function GelatoIs({ lines, between = [] }: { lines: GelatoLine[]; between
   return (
     <div className="text-center">
       <div className={BLOCK}>
-        <div className="sticky top-0 flex h-svh items-center justify-center">
+        <div className={`${HOLD} flex items-center justify-center max-md:h-[55svh]`}>
           <p className={big} style={{ fontSize: fit ? fit.gelato : "22vw", transform: `rotate(${TILT[0]}deg)` }}>
             Gelato
           </p>
@@ -66,7 +68,7 @@ export function GelatoIs({ lines, between = [] }: { lines: GelatoLine[]; between
       {lines.map((l, i) => (
         <Fragment key={l.word}>
         <div className={BLOCK}>
-          <div className="sticky top-0 flex h-svh flex-col items-center justify-center px-5 sm:px-8">
+          <div className={`${HOLD} flex flex-col items-center justify-center px-5 max-md:pt-16 max-md:pb-2 sm:px-8`}>
             <p className={big} style={{ fontSize: fit ? fit.words[i] : "18vw", transform: `rotate(${TILT[(i + 1) % TILT.length]}deg)` }}>
               {l.word}
             </p>

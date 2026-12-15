@@ -142,7 +142,20 @@ export function Header() {
           {corner(LEFT_LINKS, "left")}
           <span className="md:hidden" />
 
-          <Link href="/" onClick={close} aria-label="Adelina, home" className="justify-self-center">
+          {/* Home from anywhere; on the home page itself, back to the top. */}
+          <Link
+            href="/"
+            onClick={(e) => {
+              close();
+              if (pathname === "/") {
+                e.preventDefault();
+                const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+              }
+            }}
+            aria-label="Adelina, home"
+            className="justify-self-center"
+          >
             <Logo
               className={`w-auto transition-[height] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                 scrolled ? "h-10 sm:h-12" : "h-14 sm:h-20 md:h-24"
