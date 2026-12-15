@@ -240,6 +240,39 @@ function DropView({ placed, index, lane }: { placed: Placed; index: number; lane
   );
 }
 
+/**
+ * On a phone the words take the whole width, so a rain's photos can't sit
+ * beside them: they come after the words instead, as big circles stacked down
+ * the screen, left and right, overlapping a little. Phones only.
+ */
+export function PhonePhotos({ photos, seed }: { photos: Asset[]; seed: number }) {
+  const rand = seeded(seed * 7 + 3);
+  const real = photos.filter((p) => p.src && !p.cutout);
+  if (!real.length) return null;
+  return (
+    <div aria-hidden className="pointer-events-none relative z-10 py-10 md:hidden">
+      {real.map((photo, i) => {
+        const width = [62, 74, 86][Math.floor(rand() * 3)];
+        // A photo with faces stays whole on screen; the rest may run off the edge.
+        const out = photo.focus ? -4 : 8 + rand() * 6;
+        const side = i % 2 === 0 ? { marginLeft: `${-out}vw` } : { marginLeft: `${100 - width + out}vw` };
+        return (
+          <Motion
+            key={photo.src}
+            effect="parallax"
+            speed={0.4 + rand() * 0.4}
+            rotate={0}
+            className={i ? "relative -mt-[14vw]" : "relative"}
+            style={{ width: `${width}vw`, ...side }}
+          >
+            <Ph ratio="1 / 1" label={photo.caption ?? ""} src={photo.src} video={photo.video} focus={photo.focus} tone={i} round />
+          </Motion>
+        );
+      })}
+    </div>
+  );
+}
+
 interface RainProps {
   /** Different seeds scatter differently. */
   seed: number;
@@ -275,9 +308,11 @@ interface RainProps {
   flow?: boolean;
   /** Extra fruit to drop in each row, on top of what falls between the photos (1.5 = one or two). */
   extraFruit?: number;
+  /** With a lane, phones get the photos after the words (PhonePhotos). Off where the page places them itself. */
+  phonePhotos?: boolean;
 }
 
-export function Rain({ seed, labels, rows: given = 4, children, className = "", photos = [], cutouts = [], deck, drawn = true, lane, placeholders = true, flow = false, extraFruit = 0 }: RainProps) {
+export function Rain({ seed, labels, rows: given = 4, children, className = "", photos = [], cutouts = [], deck, drawn = true, lane, placeholders = true, flow = false, extraFruit = 0, phonePhotos = true }: RainProps) {
   const { placed, rows } = scatter(seed, labels, given, photos, deck ?? new Deck(cutouts), drawn, placeholders, lane, extraFruit);
   const drops = placed
     // Fruit keeps an extra 3% from the lane: it spins, and a turning box sweeps wider than it is.
@@ -289,7 +324,11 @@ export function Rain({ seed, labels, rows: given = 4, children, className = "", 
   // With a lane, a phone keeps only the fruit: everything else would sit under the words.
   const hide = (d: Placed) => ((lane && d.drop.kind !== "fruit") || d.extra ? "contents max-md:hidden" : "contents");
   return (
-    <section className={`relative ${className}`} style={flow ? undefined : { height: `${rows * 45 + 60}svh` }}>
+    // On a phone, a lane's words don't hold still: they come, then the photos after them.
+    <section
+      className={`relative ${!flow ? (lane ? "max-md:!h-auto md:h-[var(--rain-h)]" : "h-[var(--rain-h)]") : ""} ${className}`}
+      style={flow ? undefined : ({ "--rain-h": `${rows * 45 + 60}svh` } as CSSProperties)}
+    >
       <div aria-hidden className="pointer-events-none absolute inset-0 z-10">
         {/* Everything falls behind the words: no photo or fruit ever covers text. */}
         {drops.map((d, i) => (
@@ -301,10 +340,11 @@ export function Rain({ seed, labels, rows: given = 4, children, className = "", 
 
       {children && flow && <div className="relative z-20">{children}</div>}
       {children && !flow && (
-        <div className="pointer-events-none sticky top-0 z-20 flex h-svh items-center justify-center px-5 text-center sm:px-8">
+        <div className={`pointer-events-none sticky top-0 z-20 flex h-svh items-center justify-center px-5 text-center sm:px-8 ${lane ? "max-md:static max-md:h-auto max-md:pt-32 max-md:pb-6" : ""}`}>
           <div className="pointer-events-auto">{children}</div>
         </div>
       )}
+      {lane && phonePhotos && <PhonePhotos photos={photos} seed={seed} />}
     </section>
   );
 }

@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { Timeline, type TimelineStop } from "@/components/mood/Timeline";
 import { WhereMap } from "@/components/mood/WhereMap";
 import { NameZoom } from "@/components/mood/NameZoom";
-import { Rain } from "@/components/mood/Rain";
+import { PhonePhotos, Rain } from "@/components/mood/Rain";
 import { GelatoIs, type GelatoLine } from "@/components/mood/GelatoIs";
 import { GalleryScene } from "@/components/mood/Scenes";
 import { getAllFlavors, getSiteSettings } from "@/lib/sanity/queries";
@@ -99,6 +99,11 @@ const TAKERS = [
   { key: "next", screens: laneScreens(3) },
 ];
 const DEALT = dealByWeight(POOL, TAKERS.map((t) => t.screens));
+/** The opening's photos for phones: a few after GELATO and after each word. */
+const PHONE_OPENING = ((all) => {
+  const groups = GELATO_IS.length + 1;
+  return Array.from({ length: groups }, (_, g) => all.filter((_, i) => i % groups === g));
+})(DEALT[0] ?? []);
 const share = (key: string) => DEALT[TAKERS.findIndex((t) => t.key === key)] ?? [];
 const RAIN = {
   gelato: share("gelato"),
@@ -230,8 +235,9 @@ export default async function HomePage() {
           pushed off the top by the next as you scroll, with the photos falling
           down the sides the whole way: the middle stays clear, so every word
           and its paragraph can breathe. */}
-      <Rain photos={RAIN.gelato} placeholders={!PHOTOS.length} deck={deck} seed={7} rows={rowsFor(RAIN.gelato)} lane={LANE} labels={LABELS} extraFruit={1.5} flow>
-        <GelatoIs lines={GELATO_IS} />
+      <Rain photos={RAIN.gelato} placeholders={!PHOTOS.length} deck={deck} seed={7} rows={rowsFor(RAIN.gelato)} lane={LANE} labels={LABELS} extraFruit={1.5} flow phonePhotos={false}>
+        {/* On a phone, the opening's photos come a few at a time between the words. */}
+        <GelatoIs lines={GELATO_IS} between={PHONE_OPENING.map((group, i) => <PhonePhotos key={i} photos={group} seed={7 + i} />)} />
       </Rain>
 
       {/* Pictures of me, if Notion has them; until then its share of the rest. */}

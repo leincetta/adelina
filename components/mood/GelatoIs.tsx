@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, Fragment, type ReactNode } from "react";
 
 export interface GelatoLine {
   /** The one word, huge: "fun", "memories". */
@@ -25,7 +25,11 @@ const BLOCK = "h-[160svh]";
 /** Each big word leans a little, one way then the other, like the titles on Stories and Flavors. */
 const TILT = [-4, 3.5, -3, 4, -4.5, 3, -3.5];
 
-export function GelatoIs({ lines }: { lines: GelatoLine[] }) {
+/**
+ * `between`: what comes after GELATO and after each word (phones put the
+ * opening's photos there, since the words take the whole width).
+ */
+export function GelatoIs({ lines, between = [] }: { lines: GelatoLine[]; between?: ReactNode[] }) {
   // Font sizes in px that make each big word as wide as the screen allows.
   const [fit, setFit] = useState<{ gelato: number; words: number[] } | null>(null);
 
@@ -57,9 +61,11 @@ export function GelatoIs({ lines }: { lines: GelatoLine[] }) {
           </p>
         </div>
       </div>
+      {between[0]}
 
       {lines.map((l, i) => (
-        <div key={l.word} className={BLOCK}>
+        <Fragment key={l.word}>
+        <div className={BLOCK}>
           <div className="sticky top-0 flex h-svh flex-col items-center justify-center px-5 sm:px-8">
             <p className={big} style={{ fontSize: fit ? fit.words[i] : "18vw", transform: `rotate(${TILT[(i + 1) % TILT.length]}deg)` }}>
               {l.word}
@@ -67,6 +73,8 @@ export function GelatoIs({ lines }: { lines: GelatoLine[] }) {
             <p className="mt-8 max-w-[34ch] text-body">{l.note}</p>
           </div>
         </div>
+        {between[i + 1]}
+        </Fragment>
       ))}
     </div>
   );

@@ -30,6 +30,11 @@ here instead of drawing your own; when a rule and a request clash, ask Leandro.
   someone or something specific gets its own Notion heading (like *Me* and
   *People* on the Homepage) and only those photos.
 
+- **Phones show photos too.** On a phone the words take the whole width, so
+  photos can't sit beside them: they come after the words, as big circles
+  stacked left and right down the screen (`PhonePhotos` in `Rain.tsx`, which
+  every `Rain` with a lane adds by itself). Never just hide them on phones.
+
 ## Words
 
 - **Never under a photo.** Paragraphs and titles sit in a clear lane down the
