@@ -1,22 +1,11 @@
 import Image from "next/image";
 
-type Tone = "cherry" | "pistachio" | "zabaione" | "fig" | "caramel" | "ink";
-
-const TONE_GRADIENTS: Record<Tone, string> = {
-  cherry: "from-cherry/90 via-surface to-surface",
-  pistachio: "from-pistachio/80 via-surface to-surface",
-  zabaione: "from-zabaione/80 via-surface to-surface",
-  fig: "from-fig/90 via-surface to-surface",
-  caramel: "from-caramel/80 via-surface to-surface",
-  ink: "from-surface-soft via-surface to-surface",
-};
-
 interface MediaFrameProps {
   src?: string | null;
   videoSrc?: string | null;
   alt: string;
-  tone?: Tone;
-  label?: string;
+  /** The gelato's color: until there's a photo, a circle of it stands in. */
+  color?: string;
   priority?: boolean;
   sizes?: string;
   className?: string;
@@ -24,16 +13,15 @@ interface MediaFrameProps {
 }
 
 /**
- * Renders a CMS video (muted, looping) when one exists, else a CMS image via
- * next/image, else a moody gradient + film-grain stand-in so the site never
- * looks broken before real photography/video is uploaded in Sanity Studio.
+ * Renders a video (muted, looping) when one exists, else an image via
+ * next/image, else a circle the color of the gelato on the cream, so a flavor
+ * without photos yet still looks intended rather than empty.
  */
 export function MediaFrame({
   src,
   videoSrc,
   alt,
-  tone = "ink",
-  label,
+  color = "#e8dcc2",
   priority = false,
   sizes = "100vw",
   className = "",
@@ -81,20 +69,11 @@ export function MediaFrame({
   }
 
   return (
-    <div
-      className={`${positionClass} overflow-hidden bg-gradient-to-br ${TONE_GRADIENTS[tone]} ${className}`}
-    >
-      <div className="grain-overlay" />
-      <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center">
-        <span className="text-small uppercase tracking-[0.02em] text-content/50 border border-content/25 px-2.5 py-1 rounded-full">
-          Placeholder image
-        </span>
-        {label && (
-          <span className="text-small uppercase tracking-[0.02em] text-content/40 max-w-xs">
-            {label}
-          </span>
-        )}
-      </div>
+    <div className={`${positionClass} overflow-hidden ${className}`}>
+      {/* A circle as big as the frame allows, centered, whatever the frame's shape. */}
+      <svg viewBox="0 0 100 100" aria-hidden className="absolute inset-[10%] h-[80%] w-[80%]">
+        <circle cx="50" cy="50" r="50" fill={color} />
+      </svg>
     </div>
   );
 }

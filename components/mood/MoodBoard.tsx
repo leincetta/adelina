@@ -3,8 +3,12 @@ import Link from "next/link";
 import { LoreShape } from "@/components/lore/LoreObject";
 import { Merge, Motion } from "@/components/mood/Motion";
 import type { Board, Tile } from "@/lib/mood";
+import { LIGHT_GELATO_PALETTE } from "@/lib/flavor-tone";
 
-/** A gray stand-in for a photo, labeled with what should go there. Shows the real photo once `src` is set. */
+/**
+ * A photo, or until there is one, a circle the color of a gelato (a different
+ * one for each spot), labeled for screen readers with what should go there.
+ */
 export function Ph({
   ratio,
   label,
@@ -19,16 +23,22 @@ export function Ph({
   video?: string;
   tone?: number;
 }) {
-  const shades = ["#d8cfbf", "#cdc3b1", "#e2dacb"];
+  if (!src && !video) {
+    return (
+      <div className="relative w-full" style={{ aspectRatio: ratio }} role="img" aria-label={label}>
+        <svg viewBox="0 0 100 100" aria-hidden className="absolute inset-0 h-full w-full">
+          <circle cx="50" cy="50" r="50" fill={LIGHT_GELATO_PALETTE[tone % LIGHT_GELATO_PALETTE.length]} />
+        </svg>
+      </div>
+    );
+  }
   return (
-    <div className="relative w-full overflow-hidden" style={{ aspectRatio: ratio, background: shades[tone % shades.length] }}>
+    <div className="relative w-full overflow-hidden" style={{ aspectRatio: ratio }}>
       {video ? (
         <video src={video} poster={src} aria-label={label} autoPlay loop muted playsInline preload="metadata" className="absolute inset-0 h-full w-full object-cover" />
-      ) : src ? (
+      ) : (
         // eslint-disable-next-line @next/next/no-img-element -- mood board photos are cropped by their frame
         <img src={src} alt={label} className="absolute inset-0 h-full w-full object-cover" />
-      ) : (
-        <span className="absolute bottom-3 left-3 text-small uppercase tracking-[0.02em] text-[#8a7f6d]">{label}</span>
       )}
     </div>
   );

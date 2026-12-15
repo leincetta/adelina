@@ -3,14 +3,17 @@
 import Link from "next/link";
 import { useState, type CSSProperties } from "react";
 import { Motion } from "@/components/mood/Motion";
+import { GELATO_PALETTE } from "@/lib/flavor-tone";
 
 export type ScatterStory = {
   href: string;
   title: string;
   /** Just the date: "December 13, 2026". The place is on the story's own page. */
   date: string;
-  /** The story's lead photo; a plain gray block until there is one. */
+  /** The story's lead photo; until there is one, a circle the color of a gelato. */
   src?: string;
+  /** That circle's color: the flavor's own gelato color. Stories without one take turns through the palette. */
+  color?: string;
   /** One of the story's own fruit cut-outs, tucked over the photo's edge. */
   fruit?: { src: string; width: string };
 };
@@ -36,7 +39,12 @@ const CORNERS: Record<string, CSSProperties> = {
   br: { right: "-5%", top: "78%" },
 };
 
-const SHADES = ["#d8cfbf", "#cdc3b1", "#e2dacb"];
+/** On a circle (no photo yet) the title sits under it, so the fruit hangs on its side instead, clear of the words. */
+const CIRCLE_SIDES: Record<string, CSSProperties> = {
+  bl: { left: "-10%", bottom: "40%" },
+  br: { right: "-10%", bottom: "40%" },
+};
+
 type Tone = "dark" | "light";
 
 /** How light the photo is where the title sits (top-left), so the title can stay readable: dark or cream. */
@@ -81,6 +89,16 @@ export function StoryScatter({ stories }: { stories: ScatterStory[] }) {
       {stories.map((story, i) => {
         const spot = SPOTS[i % SPOTS.length];
         const tone = tones[i] ?? "dark";
+        const fruit = story.fruit && (
+          // eslint-disable-next-line @next/next/no-img-element -- a transparent cut-out over the photo's edge
+          <img
+            src={story.fruit.src}
+            alt=""
+            aria-hidden
+            className="pointer-events-none absolute"
+            style={{ ...(story.src ? CORNERS : CIRCLE_SIDES)[spot.fruit], width: story.fruit.width }}
+          />
+        );
         return (
           <Motion
             key={story.href}
@@ -99,13 +117,13 @@ export function StoryScatter({ stories }: { stories: ScatterStory[] }) {
             }
           >
             <div className="relative" style={{ transform: `rotate(${spot.rotate}deg)` }}>
-              <Link
-                href={story.href}
-                className="relative block w-full overflow-hidden"
-                style={{ aspectRatio: spot.ratio, background: SHADES[i % SHADES.length], containerType: "inline-size" }}
-              >
-                {story.src && (
-                  // eslint-disable-next-line @next/next/no-img-element -- cropped by its frame
+              {story.src ? (
+                <Link
+                  href={story.href}
+                  className="relative block w-full overflow-hidden"
+                  style={{ aspectRatio: spot.ratio, containerType: "inline-size" }}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element -- cropped by its frame */}
                   <img
                     src={story.src}
                     alt=""
@@ -115,24 +133,31 @@ export function StoryScatter({ stories }: { stories: ScatterStory[] }) {
                     onLoad={(e) => look(i, e.currentTarget)}
                     className="absolute inset-0 h-full w-full object-cover"
                   />
-                )}
-                {/* The title right on the photo, no box and no shadow: dark or cream, whichever the photo needs. */}
-                <div className={`absolute top-0 left-0 max-w-[88%] p-[4cqw] ${tone === "light" ? "text-crema" : "text-tinta"}`}>
-                  <p className="text-[max(0.65rem,2.2cqw)] uppercase tracking-[0.02em] opacity-80">{story.date}</p>
-                  <h2 className="mt-[1.5cqw] text-balance text-[max(1.3rem,7cqw)] leading-[0.88]">{story.title}</h2>
-                </div>
-              </Link>
-
-              {story.fruit && (
-                // eslint-disable-next-line @next/next/no-img-element -- a transparent cut-out over the photo's edge
-                <img
-                  src={story.fruit.src}
-                  alt=""
-                  aria-hidden
-                  className="pointer-events-none absolute"
-                  style={{ ...CORNERS[spot.fruit], width: story.fruit.width }}
-                />
+                  {/* The title right on the photo, no box and no shadow: dark or cream, whichever the photo needs. */}
+                  <div className={`absolute top-0 left-0 max-w-[88%] p-[4cqw] ${tone === "light" ? "text-crema" : "text-tinta"}`}>
+                    <p className="text-[max(0.65rem,2.2cqw)] uppercase tracking-[0.02em] opacity-80">{story.date}</p>
+                    <h2 className="mt-[1.5cqw] text-balance text-[max(1.3rem,7cqw)] leading-[0.88]">{story.title}</h2>
+                  </div>
+                </Link>
+              ) : (
+                // No photo yet: a circle the color of the gelato, as big as the frame allows,
+                // with the date and title under it on the cream, never on the color.
+                <Link href={story.href} className="relative block w-full" style={{ containerType: "inline-size" }}>
+                  {/* The circle a little smaller than a photo would be, its fruit on its edge, as on a photo. */}
+                  <div className="relative w-[82%]">
+                    <svg viewBox="0 0 100 100" aria-hidden className="block w-full">
+                      <circle cx="50" cy="50" r="50" fill={story.color ?? GELATO_PALETTE[i % GELATO_PALETTE.length]} />
+                    </svg>
+                    {fruit}
+                  </div>
+                  <div className="mt-[3cqw] max-w-[88%] text-tinta">
+                    <p className="text-[max(0.65rem,2.2cqw)] uppercase tracking-[0.02em] opacity-80">{story.date}</p>
+                    <h2 className="mt-[1.5cqw] text-balance text-[max(1.3rem,7cqw)] leading-[0.88]">{story.title}</h2>
+                  </div>
+                </Link>
               )}
+
+              {story.src && fruit}
             </div>
           </Motion>
         );

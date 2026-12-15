@@ -1,26 +1,59 @@
 {
   "grade": 3,
   "video": 3,
-  "stories": {},
+  "stories": {
+    "home": []
+  },
   "flavors": {
-    "zabaione": {
+    "fig-and-port": {
+      "media": [],
+      "text": []
+    },
+    "pistachio": {
+      "media": [],
+      "text": []
+    },
+    "peanut-butter-dulce-de-leche": {
+      "media": [],
+      "text": []
+    },
+    "passion-fruit-sorbet": {
       "media": [],
       "text": [],
       "nutrition": {
         "per100": {
-          "kcal": 179,
-          "fat": 7.4,
-          "sat": 4,
-          "carbs": 21.4,
-          "sugars": 20.6,
-          "protein": 4.9,
-          "fiber": 0.2,
-          "sodium": 104
+          "kcal": 111,
+          "fat": 0.1,
+          "sat": 0,
+          "carbs": 28.3,
+          "sugars": 26.2,
+          "protein": 0.4,
+          "fiber": 0.9,
+          "sodium": 4
+        },
+        "contains": [],
+        "labels": [
+          "Vegan",
+          "Lactose-free"
+        ]
+      }
+    },
+    "blackberry-gelato": {
+      "media": [],
+      "text": [],
+      "nutrition": {
+        "per100": {
+          "kcal": 184,
+          "fat": 8.4,
+          "sat": 5.2,
+          "carbs": 24.3,
+          "sugars": 23.1,
+          "protein": 4,
+          "fiber": 0.8,
+          "sodium": 50
         },
         "contains": [
-          "milk",
-          "egg",
-          "alcohol"
+          "milk"
         ],
         "labels": []
       }
@@ -46,22 +79,44 @@
         "labels": []
       }
     },
-    "fior-di-latte": {
+    "mascarpone-gelato": {
       "media": [],
       "text": [],
       "nutrition": {
         "per100": {
-          "kcal": 175,
-          "fat": 7.1,
-          "sat": 4.3,
-          "carbs": 23.8,
-          "sugars": 23.7,
-          "protein": 4.5,
+          "kcal": 210,
+          "fat": 10.8,
+          "sat": 6.8,
+          "carbs": 25,
+          "sugars": 24.9,
+          "protein": 3.9,
           "fiber": 0.1,
-          "sodium": 121
+          "sodium": 49
         },
         "contains": [
           "milk"
+        ],
+        "labels": []
+      }
+    },
+    "zabaione": {
+      "media": [],
+      "text": [],
+      "nutrition": {
+        "per100": {
+          "kcal": 179,
+          "fat": 7.4,
+          "sat": 4,
+          "carbs": 21.4,
+          "sugars": 20.6,
+          "protein": 4.9,
+          "fiber": 0.2,
+          "sodium": 104
+        },
+        "contains": [
+          "milk",
+          "egg",
+          "alcohol"
         ],
         "labels": []
       }
@@ -108,65 +163,24 @@
         ]
       }
     },
-    "mascarpone-gelato": {
+    "fior-di-latte": {
       "media": [],
       "text": [],
       "nutrition": {
         "per100": {
-          "kcal": 210,
-          "fat": 10.8,
-          "sat": 6.8,
-          "carbs": 25,
-          "sugars": 24.9,
-          "protein": 3.9,
+          "kcal": 175,
+          "fat": 7.1,
+          "sat": 4.3,
+          "carbs": 23.8,
+          "sugars": 23.7,
+          "protein": 4.5,
           "fiber": 0.1,
-          "sodium": 49
+          "sodium": 121
         },
         "contains": [
           "milk"
         ],
         "labels": []
-      }
-    },
-    "blackberry-gelato": {
-      "media": [],
-      "text": [],
-      "nutrition": {
-        "per100": {
-          "kcal": 184,
-          "fat": 8.4,
-          "sat": 5.2,
-          "carbs": 24.3,
-          "sugars": 23.1,
-          "protein": 4,
-          "fiber": 0.8,
-          "sodium": 50
-        },
-        "contains": [
-          "milk"
-        ],
-        "labels": []
-      }
-    },
-    "passion-fruit-sorbet": {
-      "media": [],
-      "text": [],
-      "nutrition": {
-        "per100": {
-          "kcal": 111,
-          "fat": 0.1,
-          "sat": 0,
-          "carbs": 28.3,
-          "sugars": 26.2,
-          "protein": 0.4,
-          "fiber": 0.9,
-          "sodium": 4
-        },
-        "contains": [],
-        "labels": [
-          "Vegan",
-          "Lactose-free"
-        ]
       }
     }
   }

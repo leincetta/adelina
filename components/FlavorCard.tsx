@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { MediaFrame } from "./MediaFrame";
-import { toneForFlavor } from "@/lib/flavor-tone";
+import { gelatoColor } from "@/lib/flavor-tone";
 import type { Flavor } from "@/lib/types";
 
 interface FlavorCardProps {
@@ -18,8 +18,7 @@ export function FlavorCard({ flavor, storyCount = 0 }: FlavorCardProps) {
       <MediaFrame
         src={flavor.heroImageUrl}
         alt={flavor.name}
-        tone={toneForFlavor(flavor.slug)}
-        label={flavor.name}
+        color={gelatoColor(flavor.slug)}
         className="aspect-[4/5] transition-transform duration-700 ease-out group-hover:scale-[1.03]"
         sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
       />

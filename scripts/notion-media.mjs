@@ -17,15 +17,19 @@
 // heading per section of the page: media under a heading goes to that section,
 // media above the first goes anywhere.
 //
-// Flavors: each flavor in "Recipes" with Website ticked has a sub-page called
-// "Website". Only that sub-page is published: its words (the flavor's story) and
-// its photos and videos go on the flavor's page. Callouts on the sub-page are
-// notes to self and don't go on the site.
+// Flavors: each flavor in "Recipes" with Website ticked is one page holding
+// everything: the recipe, the photos and the story. Only what sits under a
+// heading called "Website" is public, up to the next heading of the same or a
+// higher level (for a toggle heading, what's inside it): its words (the
+// flavor's story) and its photos and videos go on the flavor's page. Everything
+// else on the page stays private, and callouts are notes to self even inside
+// the Website section.
 //
 // The recipe's formula (the first JSON formula or Ingredient/grams table on the
-// recipe page) is read only to work out the nutrition per 100 g and the Vegan /
-// Lactose-free labels (scripts/nutrition.mjs). Only those totals are written;
-// the formula itself never leaves Notion.
+// recipe page, outside the Website section) is read only to work out the
+// nutrition per 100 g and the Vegan / Lactose-free labels
+// (scripts/nutrition.mjs). Only those totals are written; the formula itself
+// never leaves Notion.
 //
 // Only stories with "Publish" ticked are pulled: once a file is in public/ it
 // can be opened by anyone with its address, so an unpublished story's photos
@@ -136,13 +140,34 @@ async function websiteFlavors() {
 
 const TEXT_BLOCKS = { paragraph: "p", heading_1: "h", heading_2: "h", heading_3: "h", quote: "quote", bulleted_list_item: "li", numbered_list_item: "li" };
 
+const HEADINGS = { heading_1: 1, heading_2: 2, heading_3: 3, heading_4: 4 };
+const isWebsite = (title) => title.trim().toLowerCase() === "website";
+
 /**
- * A flavor's "Website" sub-page: its story, paragraph by paragraph, and its
- * photos and videos. Only the sub-page is read, never the recipe around it.
+ * Where a recipe page's public part is: the blocks under its "Website" heading,
+ * up to the next heading of the same or a higher level. A toggle heading holds
+ * its section inside it. Null when the page has no Website heading.
+ */
+function websiteSection(top) {
+  const at = top.findIndex((b) => HEADINGS[b.type] && isWebsite(plain(b[b.type].rich_text)));
+  if (at < 0) return null;
+  const heading = top[at];
+  if (heading[heading.type].is_toggleable) return { heading, blocks: [], inside: true };
+  const level = HEADINGS[heading.type];
+  const blocks = [];
+  for (const b of top.slice(at + 1)) {
+    if (HEADINGS[b.type] && HEADINGS[b.type] <= level) break;
+    blocks.push(b);
+  }
+  return { heading, blocks, inside: false };
+}
+
+/**
+ * A flavor's public part: its story, paragraph by paragraph, and its photos and
+ * videos, from the Website section of its recipe page. Nothing else on the page
+ * is read here.
  */
 async function websiteOf(top) {
-  const sub = top.find((b) => b.type === "child_page" && b.child_page.title.trim().toLowerCase() === "website");
-  if (!sub) return { media: [], text: [] };
   const media = [];
   const text = [];
   async function walk(blocks) {
@@ -160,17 +185,21 @@ async function websiteOf(top) {
       if (b.has_children && b.type !== "child_page" && b.type !== "child_database") await walk(await children(b.id));
     }
   }
-  await walk(await children(sub.id));
+  const section = websiteSection(top);
+  if (section) await walk(section.inside ? await children(section.heading.id) : section.blocks);
   return { media, text };
 }
 
 /**
- * The first formula on a recipe page, read from the page's own blocks (never the
- * Website sub-page): a JSON block with "ingredients", or an Ingredient/grams table.
+ * The first formula on a recipe page, read from the page's own blocks, never
+ * from its public Website section: a JSON block
+ * with "ingredients", or an Ingredient/grams table.
  */
 async function formulaOf(top) {
+  const section = websiteSection(top);
+  const publicBlocks = new Set(section ? [section.heading.id, ...section.blocks.map((b) => b.id)] : []);
   for (const b of top) {
-    if (b.type === "child_page" || b.type === "child_database") continue;
+    if (publicBlocks.has(b.id) || b.type === "child_page" || b.type === "child_database") continue;
     if (b.type === "table") {
       const rows = (await children(b.id)).filter((r) => r.type === "table_row").map((r) => r.table_row.cells.map((c) => plain(c)));
       const lines = formulaInTable(rows);

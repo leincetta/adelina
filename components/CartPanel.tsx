@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { MediaFrame } from "./MediaFrame";
 import { useCart } from "./CartContext";
-import { toneForFlavor } from "@/lib/flavor-tone";
+import { gelatoColor } from "@/lib/flavor-tone";
 
 function intersectWindows(windowLists: string[][]): string[] {
   if (windowLists.length === 0) return [];
@@ -111,7 +111,7 @@ export function CartPanel() {
                       <MediaFrame
                         src={item.heroImageUrl}
                         alt={item.flavorName}
-                        tone={toneForFlavor(item.flavorName)}
+                        color={gelatoColor(item.flavorName)}
                         className="w-16 h-16 shrink-0"
                         sizes="64px"
                       />

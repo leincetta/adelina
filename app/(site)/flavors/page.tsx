@@ -3,34 +3,22 @@ import Link from "next/link";
 import { Rain } from "@/components/mood/Rain";
 import { StoryScatter } from "@/components/mood/StoryScatter";
 import { cutoutsForStory, cutoutsOf, cutoutWidth, Deck, flavorMedia } from "@/lib/figma-photos";
-import { storyWhen } from "@/lib/story-theme";
-import { getAllFlavors, getAllStories } from "@/lib/sanity/queries";
-import type { Story } from "@/lib/types";
+import { gelatoColor } from "@/lib/flavor-tone";
+import { getAllFlavors } from "@/lib/sanity/queries";
 
 export const metadata: Metadata = {
   title: "Flavors",
-  description: "Every gelato and sorbet Adelina has made so far, and the stories they were made for.",
+  description: "Every gelato and sorbet Adelina has made so far.",
 };
 
 /**
  * Every flavor so far, as prints scattered on a table like the Stories page:
  * different sizes, a little tilted, each with the flavor's own fruit tucked on
- * a corner. On each, the name and where it first showed up (a story, or my
- * kitchen). Newest story first; kitchen experiments at the end.
+ * a corner. On each, the name and whether it's a classic or an experiment.
+ * In the order set on each recipe in Notion (Recipes → Order).
  */
 export default async function FlavorsPage() {
-  const [flavors, stories] = await Promise.all([getAllFlavors(), getAllStories()]);
-
-  // The first story each flavor showed up in.
-  const firstStory = new Map<string, Story>();
-  for (const story of [...stories].sort((a, b) => a.date.localeCompare(b.date))) {
-    for (const { flavor } of story.flavors) if (!firstStory.has(flavor.slug)) firstStory.set(flavor.slug, story);
-  }
-  const sorted = [...flavors].sort((a, b) => {
-    const sa = firstStory.get(a.slug)?.date ?? "";
-    const sb = firstStory.get(b.slug)?.date ?? "";
-    return sb.localeCompare(sa) || a.name.localeCompare(b.name, "en", { sensitivity: "base" });
-  });
+  const flavors = await getAllFlavors();
 
   return (
     <div className="overflow-x-clip">
@@ -45,17 +33,16 @@ export default async function FlavorsPage() {
       <div className="pb-[16vw]">
         <h2 className="sr-only">Every flavor</h2>
         <StoryScatter
-          stories={sorted.map((flavor) => {
-            const story = firstStory.get(flavor.slug);
+          stories={flavors.map((flavor) => {
             const text = `${flavor.name} ${flavor.shortDescription}`;
             const fruit = cutoutsForStory("", text).find((c) => !c.tags.includes("many")) ?? cutoutsForStory("", text)[0];
             return {
               href: `/flavors/${flavor.slug}`,
               title: flavor.name,
-              // When it was first made, like a story's date; kitchen experiments say so.
-              date: story ? storyWhen(story) : "From my kitchen",
-              // The first photo on its "Website" sub-page in Notion.
+              date: flavor.category === "experimental" ? "Experimental" : "Classic",
+              // The first photo in the "Website" section of its recipe page in Notion.
               src: flavorMedia(flavor.slug)[0]?.src ?? flavor.heroImageUrl,
+              color: gelatoColor(flavor.slug),
               fruit: fruit ? { src: fruit.src, width: cutoutWidth(fruit) ?? "6rem" } : undefined,
             };
           })}

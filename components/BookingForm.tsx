@@ -4,7 +4,7 @@ import { useState } from "react";
 import { bookingSchema, type BookingFieldErrors } from "@/lib/booking-schema";
 import { MediaFrame } from "@/components/MediaFrame";
 import { siteConfig } from "@/lib/site-config";
-import { toneForFlavor } from "@/lib/flavor-tone";
+import { gelatoColor } from "@/lib/flavor-tone";
 import type { Flavor } from "@/lib/types";
 
 type Status = "idle" | "submitting" | "success" | "error";
@@ -172,7 +172,7 @@ export function BookingForm({ flavors, initialFlavors = [] }: BookingFormProps) 
                   <MediaFrame
                     src={flavor.heroImageUrl}
                     alt={flavor.name}
-                    tone={toneForFlavor(flavor.slug)}
+                    color={gelatoColor(flavor.slug)}
                     className="aspect-square"
                     sizes="(min-width: 640px) 20vw, 33vw"
                   />

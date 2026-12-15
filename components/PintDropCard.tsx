@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { MediaFrame } from "./MediaFrame";
 import { useCart } from "./CartContext";
-import { toneForFlavor } from "@/lib/flavor-tone";
+import { gelatoColor } from "@/lib/flavor-tone";
 import type { Flavor, PintDrop } from "@/lib/types";
 
 interface PintDropCardProps {
@@ -37,8 +37,7 @@ export function PintDropCard({ drop, flavor, imageUrl = flavor?.heroImageUrl, ti
         <MediaFrame
           src={imageUrl}
           alt={drop.flavorName}
-          tone={toneForFlavor(slug)}
-          label={drop.flavorName}
+          color={gelatoColor(slug)}
           className="aspect-[4/3] sm:aspect-[4/5]"
           sizes="(min-width: 640px) 50vw, 100vw"
         />

@@ -6,14 +6,8 @@ import { FlavorCard } from "@/components/FlavorCard";
 import { Reveal } from "@/components/Reveal";
 import { Rain } from "@/components/mood/Rain";
 import { type FlavorNutrition, cutoutsForStory, Deck, flavorMedia, flavorNutrition, flavorStory } from "@/lib/figma-photos";
-import { toneForFlavor } from "@/lib/flavor-tone";
-import {
-  getAllFlavors,
-  getAllFlavorSlugs,
-  getFlavorBySlug,
-  getStoriesForFlavor,
-} from "@/lib/sanity/queries";
-import { storyThemeStyle, storyWhen } from "@/lib/story-theme";
+import { gelatoColor } from "@/lib/flavor-tone";
+import { getAllFlavors, getAllFlavorSlugs, getFlavorBySlug } from "@/lib/sanity/queries";
 
 interface FlavorPageProps {
   params: Promise<{ slug: string }>;
@@ -44,16 +38,12 @@ export async function generateMetadata({
 
 export default async function FlavorDetailPage({ params }: FlavorPageProps) {
   const { slug } = await params;
-  const [flavor, allFlavors, stories] = await Promise.all([
-    getFlavorBySlug(slug),
-    getAllFlavors(),
-    getStoriesForFlavor(slug),
-  ]);
+  const [flavor, allFlavors] = await Promise.all([getFlavorBySlug(slug), getAllFlavors()]);
 
   if (!flavor) notFound();
 
   const more = allFlavors.filter((f) => f.slug !== flavor.slug).slice(0, 4);
-  // The flavor's own photos and story, from its "Website" sub-page in Notion:
+  // The flavor's own photos and story, from the "Website" section of its recipe page in Notion:
   // the first photo leads, the rest drift past the story.
   const [lead, ...rest] = flavorMedia(flavor.slug);
   const story = flavorStory(flavor.slug);
@@ -65,8 +55,7 @@ export default async function FlavorDetailPage({ params }: FlavorPageProps) {
         <MediaFrame
           src={lead?.src ?? flavor.heroImageUrl}
           alt={flavor.name}
-          tone={toneForFlavor(flavor.slug)}
-          label={`${flavor.name} — hero`}
+          color={gelatoColor(flavor.slug)}
           priority
           className="min-h-[45vh] lg:min-h-full"
           sizes="(min-width: 1024px) 50vw, 100vw"
@@ -158,48 +147,10 @@ export default async function FlavorDetailPage({ params }: FlavorPageProps) {
                 key={url}
                 src={url}
                 alt={`${flavor.name} gallery image ${i + 1}`}
-                tone={toneForFlavor(flavor.slug)}
+                color={gelatoColor(flavor.slug)}
                 className="aspect-square"
               />
             ))}
-          </div>
-        </section>
-      )}
-
-      {stories.length > 0 && (
-        <section className="px-5 sm:px-8 py-20">
-          <div className="w-full">
-            <Reveal>
-              <p className="text-small uppercase tracking-[0.02em] text-content-dim border-b border-content/10 pb-4">
-                The stories it lived in
-              </p>
-            </Reveal>
-            <div className="mt-10 grid gap-6 md:grid-cols-2">
-              {stories.map(({ story, note }, i) => (
-                <Reveal key={story._id} delay={i * 80}>
-                  <Link
-                    href={`/stories/${story.slug}`}
-                    className="story group flex h-full flex-col justify-between gap-10 p-8 transition-transform duration-500 ease-out hover:-translate-y-1"
-                    style={storyThemeStyle(story.theme)}
-                  >
-                    <p className="text-small uppercase tracking-[0.02em] s-muted">
-                      {storyWhen(story)}
-                    </p>
-                    <div>
-                      <p className="s-display leading-[0.9] text-display text-balance">
-                        {story.title}
-                      </p>
-                      {note && (
-                        <p className="mt-5 text-small leading-relaxed">
-                          <span className="text-small uppercase tracking-[0.02em] mr-2">This time</span>
-                          {note}
-                        </p>
-                      )}
-                    </div>
-                  </Link>
-                </Reveal>
-              ))}
-            </div>
           </div>
         </section>
       )}
