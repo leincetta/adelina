@@ -28,6 +28,12 @@ export function cutoutsOf(...topics: string[]): Asset[] {
   return topics.flatMap((t) => TOPICS[t] ?? []).filter((a) => a.cutout);
 }
 
+/** A topic's own cut-outs, or the shared ones from "vibe" (the fruit) when it has none. */
+export function cutoutsOrVibe(...topics: string[]): Asset[] {
+  const own = cutoutsOf(...topics);
+  return own.length ? own : cutoutsOf("vibe");
+}
+
 /** Every topic at once, for the home page. */
 export function allTopics(): string[] {
   return Object.keys(TOPICS);

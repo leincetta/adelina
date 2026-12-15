@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { MoodBoard } from "@/components/mood/MoodBoard";
 import { GalleryScene, SplitScene, StackScene, WordsScene, ZoomScene } from "@/components/mood/Scenes";
 import { fillBoard, heroBoard, storyObjects, textBoard } from "@/lib/mood";
-import { cutoutsOf, Picker, photosOf, ratioOf } from "@/lib/figma-photos";
+import { cutoutsOrVibe, Picker, photosOf, ratioOf } from "@/lib/figma-photos";
 import { STORY_LORE } from "@/lib/lore";
 import { storyThemeStyle, storyWhen } from "@/lib/story-theme";
 import { getAllStories, getStoryBySlug } from "@/lib/sanity/queries";
@@ -65,7 +65,7 @@ export default async function StoryPage({ params }: StoryPageProps) {
   // order of importance: the opening pile, the zoom, chapters, flavors, and
   // whatever is left goes in the gallery.
   const pick = new Picker(photosOf(story.slug));
-  const cutouts = cutoutsOf(story.slug);
+  const cutouts = cutoutsOrVibe(story.slug);
   const rawHero = heroBoard(
     story.title,
     story.dek,

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { MoodBoard } from "@/components/mood/MoodBoard";
 import { GalleryScene, WordsScene, ZoomScene } from "@/components/mood/Scenes";
 import { fillBoard, heroBoard, storyRow } from "@/lib/mood";
-import { cutoutsOf, Picker, photosOf, ratioOf } from "@/lib/figma-photos";
+import { cutoutsOf, cutoutsOrVibe, Picker, photosOf, ratioOf } from "@/lib/figma-photos";
 import { STORY_LORE } from "@/lib/lore";
 import { storyWhen } from "@/lib/story-theme";
 import { getAllStories } from "@/lib/sanity/queries";
@@ -18,7 +18,7 @@ export default async function StoriesPage() {
   const stories = await getAllStories();
   const vibe = new Picker(photosOf("vibe", "kitchen"));
   const row = (story: (typeof stories)[number], i: number) =>
-    fillBoard(storyRow(story, i), new Picker(photosOf(story.slug)), cutoutsOf(story.slug));
+    fillBoard(storyRow(story, i), new Picker(photosOf(story.slug)), cutoutsOrVibe(story.slug));
 
   return (
     <div className="overflow-x-clip">

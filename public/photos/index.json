@@ -1,1 +1,32 @@
-{}
+{
+  "291bb7a552c9265b7ffe714315374be564ecc868": {
+    "file": "291bb7a552c9265b7ffe714315374be564ecc868.webp",
+    "w": 1024,
+    "h": 1024,
+    "cutout": true
+  },
+  "ddc5b0069a37ec02849503c43c6a98bcd573bc16": {
+    "file": "ddc5b0069a37ec02849503c43c6a98bcd573bc16.webp",
+    "w": 1024,
+    "h": 1024,
+    "cutout": true
+  },
+  "d220292d962b682cae6d81df1c41b33b0abcc396": {
+    "file": "d220292d962b682cae6d81df1c41b33b0abcc396.webp",
+    "w": 1024,
+    "h": 1024,
+    "cutout": true
+  },
+  "6a13b68d3ef9c8eedb96c497299d0bbc57b64cd4": {
+    "file": "6a13b68d3ef9c8eedb96c497299d0bbc57b64cd4.webp",
+    "w": 1024,
+    "h": 1024,
+    "cutout": true
+  },
+  "6b86f369e6aca74a2bf599e1aaa3c1614b28e824": {
+    "file": "6b86f369e6aca74a2bf599e1aaa3c1614b28e824.webp",
+    "w": 1024,
+    "h": 1024,
+    "cutout": true
+  }
+}

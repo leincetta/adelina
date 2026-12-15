@@ -4,7 +4,7 @@ import { FlavorList } from "@/components/FlavorList";
 import { MoodBoard } from "@/components/mood/MoodBoard";
 import { GalleryScene, SplitScene, WordsScene, ZoomScene } from "@/components/mood/Scenes";
 import { fillBoard, heroBoard } from "@/lib/mood";
-import { cutoutsOf, Picker, photosOf, ratioOf } from "@/lib/figma-photos";
+import { cutoutsOrVibe, Picker, photosOf, ratioOf } from "@/lib/figma-photos";
 import { STORY_LORE } from "@/lib/lore";
 import { storyWhen } from "@/lib/story-theme";
 import { getAllFlavors, getAllStories, getSiteSettings } from "@/lib/sanity/queries";
@@ -58,7 +58,7 @@ export default async function AboutPage() {
             ["Me, in the kitchen", "The machine", "Grandpa’s lemon tree", "A first scoop"],
             ["lemon", "lemon-slice", "spoon", "cherry"],
             { kicker: "About", accent: "var(--color-limon)", cta: "Jump to the flavors", href: "#what-i-make" },
-          ), me, cutoutsOf("me", "kitchen"))}
+          ), me, cutoutsOrVibe("me", "kitchen"))}
         />
       </div>
 
