@@ -39,7 +39,9 @@ export function Scene({
   return (
     <section
       ref={ref}
-      className={`relative ${className}`}
+      // Above the page's rains, on the page's own cream: fruit falling out of the
+      // section before passes behind the scene instead of over its words.
+      className={`relative z-20 bg-surface ${className}`}
       style={{ height: `${length * 100}svh`, "--p": 0, ...style } as CSSProperties}
     >
       <div className={`sticky top-0 h-svh overflow-hidden ${innerClassName}`}>{children}</div>

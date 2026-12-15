@@ -173,15 +173,19 @@ function scatter(
   return { placed: placed.map((d) => ({ ...d, top: Math.min(96, (d.top / rows) * 92) })), rows };
 }
 
-function DropView({ placed, index }: { placed: Placed; index: number }) {
+function DropView({ placed, index, lane }: { placed: Placed; index: number; lane?: [number, number] }) {
   const { drop } = placed;
+  // Beside a lane, a fruit can't be wider than the room between it and the
+  // words, with a margin for its turning (a spinning box sweeps wider).
+  const room = lane ? (placed.left < lane[0] ? lane[0] - placed.left : 100 - placed.left) * 0.7 : undefined;
+  const fit = (w: string) => (room === undefined ? w : `min(${w}, ${room.toFixed(1)}%)`);
   const style: CSSProperties = {
     left: `${placed.left}%`,
     top: `${placed.top}%`,
     // Cut-outs with a real size are drawn to one shared scale (see CM); the rest guess.
     width:
       drop.kind === "fruit"
-        ? (drop.size ?? `max(${drop.src ? placed.width * 1.8 : placed.width}%, ${drop.src ? "5rem" : "2.75rem"})`)
+        ? fit(drop.size ?? `max(${drop.src ? placed.width * 1.8 : placed.width}%, ${drop.src ? "5rem" : "2.75rem"})`)
         : `max(${placed.width}%, 7.5rem)`,
   };
 
@@ -194,7 +198,8 @@ function DropView({ placed, index }: { placed: Placed; index: number }) {
   }
   return (
     // Things that can't roll (powder, a cup), tagged "still" in Figma, float upright instead of tumbling.
-    <Motion effect={drop.still ? "drift" : "fall"} spin={drop.still ? 0 : drop.spin} speed={drop.speed} rotate={drop.still ? 0 : drop.rotate} className="absolute" style={style}>
+    // Beside a lane nothing drifts sideways, so nothing can wander into the words.
+    <Motion effect={drop.still ? (lane ? "parallax" : "drift") : "fall"} spin={drop.still ? 0 : drop.spin} speed={drop.speed} rotate={drop.still ? 0 : drop.rotate} className="absolute" style={style}>
       {drop.src ? (
         // eslint-disable-next-line @next/next/no-img-element -- a transparent cut-out from the Figma Assets page
         <img src={drop.src} alt="" className="w-full" />
@@ -237,7 +242,12 @@ interface RainProps {
 export function Rain({ seed, labels, rows: given = 4, children, className = "", photos = [], cutouts = [], deck, drawn = true, lane, placeholders = true }: RainProps) {
   const { placed, rows } = scatter(seed, labels, given, photos, deck ?? new Deck(cutouts), drawn, placeholders, lane);
   const drops = placed
-    .filter((d) => !lane || d.left + d.width * (d.drop.kind === "fruit" ? 1.8 : 1) < lane[0] || d.left > lane[1]);
+    // Fruit keeps an extra 3% from the lane: it spins, and a turning box sweeps wider than it is.
+    .filter((d) => {
+      if (!lane) return true;
+      const pad = d.drop.kind === "fruit" ? 3 : 0;
+      return d.left + d.width * (d.drop.kind === "fruit" ? 1.8 : 1) < lane[0] - pad || d.left > lane[1] + pad;
+    });
   // With a lane, a phone keeps only the fruit: everything else would sit under the words.
   const hide = (d: Placed) => (lane && d.drop.kind !== "fruit" ? "contents max-md:hidden" : "contents");
   return (
@@ -246,7 +256,7 @@ export function Rain({ seed, labels, rows: given = 4, children, className = "", 
         {/* Everything falls behind the words: no photo or fruit ever covers text. */}
         {drops.map((d, i) => (
             <div key={i} className={hide(d)}>
-              <DropView placed={d} index={i} />
+              <DropView placed={d} index={i} lane={lane} />
             </div>
           ))}
       </div>
