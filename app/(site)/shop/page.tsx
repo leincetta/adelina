@@ -69,7 +69,7 @@ export default async function ShopPage() {
                   href={siteConfig.instagram}
                   target="_blank"
                   rel="noreferrer noopener"
-                  className="mt-8 inline-block bg-tinta px-8 py-4 text-small uppercase tracking-[0.02em] text-crema transition-colors hover:bg-cherry"
+                  className="mt-8 inline-block bg-tinta px-8 py-4 text-small uppercase tracking-[0.02em] text-crema transition-colors hover:opacity-80"
                 >
                   Follow {siteConfig.instagramHandle}
                 </a>
@@ -132,7 +132,6 @@ export default async function ShopPage() {
           deck={new Deck(margin)}
           drawn={false}
           labels={["A pint, lid off", "Packing the pints", "Pickup, Brooklyn", "Pints on ice"]}
-          captions={["Pickup, Brooklyn", "This batch"]}
         />
       </div>
 

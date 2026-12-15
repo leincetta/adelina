@@ -1,11 +1,11 @@
 import type { CSSProperties, ReactNode } from "react";
 import { LoreShape, type LoreKind } from "@/components/lore/LoreObject";
-import { Merge, Motion } from "@/components/mood/Motion";
+import { Motion } from "@/components/mood/Motion";
 import { Ph } from "@/components/mood/MoodBoard";
 import { cutoutWidth, Deck, ratioOf, type Asset } from "@/lib/figma-photos";
 
 /**
- * The home page's rain: photos, fruit, polaroids and scoops scattered over
+ * The home page's rain: plain photos and fruit scattered over
  * a tall stretch of page, each moving its own way as you scroll, while one
  * line of the manifesto holds still in the middle of the screen.
  *
@@ -14,14 +14,6 @@ import { cutoutWidth, Deck, ratioOf, type Asset } from "@/lib/figma-photos";
  */
 
 const FRUIT: LoreKind[] = ["lemon", "berries", "cherry", "maracuya", "lemon-slice", "spoon", "cheese", "prosecco", "wrapped-sandwich"];
-const ACCENTS = [
-  "var(--color-frutilla)",
-  "var(--color-limon)",
-  "var(--color-maracuya)",
-  "var(--color-pistacho)",
-  "var(--color-celeste)",
-  "var(--color-sandia)",
-];
 const RATIOS = ["3/4", "4/5", "1/1", "2/3", "4/3"];
 
 /** A small seeded random generator (mulberry32). */
@@ -37,9 +29,7 @@ function seeded(seed: number) {
 }
 
 type Drop =
-  | { kind: "photo"; label: string; ratio: string; effect: "reveal" | "parallax"; speed: number; rotate: number; src?: string }
-  | { kind: "polaroid"; caption: string; speed: number; rotate: number; accent: string; src?: string }
-  | { kind: "merge"; label: string; accent: string; src?: string }
+  | { kind: "photo"; label: string; ratio: string; effect: "reveal" | "parallax"; speed: number; rotate: number; src?: string; video?: string }
   | { kind: "fruit"; fruit: LoreKind; spin: number; speed: number; rotate: number; src?: string; still?: boolean; size?: string };
 
 interface Placed {
@@ -47,63 +37,101 @@ interface Placed {
   left: number;
   top: number;
   width: number;
-  /** In front of the manifesto line (small things only) or behind it. */
-  front: boolean;
 }
 
 /**
  * Scatters drops over a 3-column grid of cells with jitter, so the rain is
  * dense but things rarely pile exactly on top of each other.
  */
-function scatter(seed: number, labels: string[], captions: string[], rows: number, photos: Asset[], deck: Deck, drawn: boolean): Placed[] {
+/**
+ * With real photos the rain is as long as they need: about two photos a row
+ * (one and a half beside a lane), more rows if spacing leaves some out, and
+ * every photo placed once. Without any it keeps the rows it was given, with
+ * gray blocks standing in, or (placeholders off) fruit only, on one row.
+ */
+function scatter(
+  seed: number,
+  labels: string[],
+  given: number,
+  photos: Asset[],
+  deck: Deck,
+  drawn: boolean,
+  placeholders: boolean,
+  lane?: [number, number],
+): { placed: Placed[]; rows: number } {
+  const real = photos.length > 0;
+  const planned = real ? Math.max(1, Math.ceil(photos.length / (lane ? 1.5 : 2))) : placeholders ? given : 1;
   const rand = seeded(seed);
   const pick = <T,>(list: T[]) => list[Math.floor(rand() * list.length)];
-  // Real photos, when the Figma topics have some: each drop takes the next one.
-  let next = Math.floor(rand() * Math.max(1, photos.length));
-  const photo = () => (photos.length ? photos[next++ % photos.length] : undefined);
+  // Real photos, in order, each used once.
+  let next = 0;
   const placed: Placed[] = [];
   let label = Math.floor(rand() * labels.length);
-  let caption = Math.floor(rand() * captions.length);
 
-  for (let row = 0; row < rows; row++) {
+  // Photos sit apart: each keeps a clear gap from the others (sizes in vw; a
+  // row is about 45 screen heights tall, and a screen height is taken as 0.6
+  // of its width). Tops are counted in rows until the row count is known.
+  const ROW = 27;
+  const GAP = 4;
+  const boxes: { x: number; y: number; w: number; h: number }[] = [];
+  const free = (b: { x: number; y: number; w: number; h: number }) =>
+    boxes.every((o) => b.x + b.w + GAP <= o.x || o.x + o.w + GAP <= b.x || b.y + b.h + GAP <= o.y || o.y + o.h + GAP <= b.y);
+  const inLane = (left: number, width: number) => Boolean(lane) && !(left + width < lane![0] || left > lane![1]);
+
+  let row = 0;
+  for (; row < planned || (real && next < photos.length && row < planned + 4); row++) {
     for (let col = 0; col < 3; col++) {
       const roll = rand();
       const baseLeft = col * 33 + rand() * 12 - 2;
-      const top = ((row + rand() * 0.7) / rows) * 92;
+      const top = row + rand() * 0.7;
+      // With photos still to place and few cells left, a cell takes a photo.
+      const cellsLeft = (planned - row) * 3 - col;
+      const wantPhoto = real ? next < photos.length && (roll < 0.72 || photos.length - next >= cellsLeft * 0.7) : placeholders && roll < 0.72;
 
-      if (roll < 0.45) {
-        const width = 16 + rand() * 16;
-        const real = photo();
+      if (wantPhoto || (real && roll < 0.72)) {
+        // A plain photo: no frame, nothing laid over it. Each real photo is
+        // used once; once they're all placed the spot stays empty.
+        if (!wantPhoto) continue;
+        const asset = photos[next];
+        const ratio = asset ? ratioOf(asset) : pick(RATIOS);
+        const [rw, rh] = ratio.split("/").map(Number);
+        let width = 16 + rand() * 16;
+        // Beside a lane, a photo keeps to its side and is cut to the room there.
+        const side = lane ? (col === 1 ? (rand() < 0.5 ? 0 : 2) : col) : col;
+        if (lane) width = Math.min(width, side === 0 ? lane[0] - 3 : 97 - lane[1]);
+        // Try a few spots near this cell for one that keeps clear of the others.
+        let spot: { left: number; top: number } | undefined;
+        for (let tries = 0; tries < 6 && !spot; tries++) {
+          const left = lane
+            ? side === 0
+              ? rand() * Math.max(0, lane[0] - 2 - width)
+              : lane[1] + 2 + rand() * Math.max(0, 98 - lane[1] - 2 - width)
+            : Math.max(0, Math.min(baseLeft + (tries ? rand() * 20 - 10 : 0), 100 - width));
+          const y = top + (tries ? rand() * 0.3 : 0);
+          const box = { x: left, y: y * ROW, w: width, h: (width * rh) / rw };
+          if (!inLane(left, width) && free(box)) {
+            spot = { left, top: y };
+            boxes.push(box);
+          }
+        }
+        if (!spot) continue;
+        next++;
         placed.push({
-          left: Math.min(baseLeft, 100 - width),
-          top,
+          left: spot.left,
+          top: spot.top,
           width,
-          front: false,
           drop: {
             kind: "photo",
-            label: labels[label++ % labels.length],
-            ratio: real ? ratioOf(real) : pick(RATIOS),
-            src: real?.src,
+            // A caption from Notion names the photo; otherwise the page's own labels.
+            label: asset?.caption ?? labels[label++ % labels.length],
+            ratio,
+            src: asset?.src,
+            video: asset?.video,
             effect: rand() < 0.4 ? "reveal" : "parallax",
-            speed: rand() * 3.2 - 1.2,
-            rotate: rand() < 0.5 ? 0 : rand() * 8 - 4,
+            // Close speeds, so photos drifting past each other keep their gap.
+            speed: rand() * 1.1 - 0.1,
+            rotate: rand() < 0.5 ? 0 : rand() * 6 - 3,
           },
-        });
-      } else if (roll < 0.6) {
-        placed.push({
-          left: Math.min(baseLeft, 80),
-          top,
-          width: 14 + rand() * 6,
-          front: false,
-          drop: { kind: "polaroid", caption: captions[caption++ % captions.length], speed: rand() * 2 - 0.5, rotate: rand() * 16 - 8, accent: pick(ACCENTS), src: photo()?.src },
-        });
-      } else if (roll < 0.72) {
-        placed.push({
-          left: Math.min(baseLeft, 76),
-          top,
-          width: 18 + rand() * 6,
-          front: false,
-          drop: { kind: "merge", label: labels[label++ % labels.length], accent: pick(ACCENTS), src: photo()?.src },
         });
       } else {
         // Dealt from the page's deck, so the same fruit doesn't fall twice close together.
@@ -111,7 +139,7 @@ function scatter(seed: number, labels: string[], captions: string[], rows: numbe
         const cut = card?.[0];
         const left = baseLeft + rand() * 10;
         const width = 5 + rand() * 5;
-        const front = rand() < 0.35;
+        rand(); // (once decided whether it fell in front of the words; kept so every page's scatter stays put)
         // No fruit for this page (a story whose flavors have none): leave the gap rather than draw one.
         if (!cut && !drawn) continue;
         const tumble = () => ({ spin: (rand() < 0.5 ? -1 : 1) * (120 + rand() * 260), speed: 0.6 + rand() * 1.4, rotate: rand() * 60 - 30 });
@@ -124,9 +152,8 @@ function scatter(seed: number, labels: string[], captions: string[], rows: numbe
             const piece = pick(group);
             placed.push({
               left: Math.min(left + rand() * 12 - 4, 96),
-              top: Math.min(top + rand() * (12 / rows) - 2, 96),
+              top: top + rand() * 0.13 - 0.02,
               width: width * 0.45,
-              front,
               drop: { kind: "fruit", fruit: pick(FRUIT), ...tumble(), src: piece.src, size: cutoutWidth(piece) },
             });
           }
@@ -135,14 +162,15 @@ function scatter(seed: number, labels: string[], captions: string[], rows: numbe
             left,
             top,
             width,
-            front,
             drop: { kind: "fruit", fruit: pick(FRUIT), ...tumble(), src: cut?.src, still: cut?.tags.includes("still"), size: cutoutWidth(cut) },
           });
         }
       }
     }
   }
-  return placed;
+  // Rows counted, tops become a share of the section's height.
+  const rows = Math.max(1, row);
+  return { placed: placed.map((d) => ({ ...d, top: Math.min(96, (d.top / rows) * 92) })), rows };
 }
 
 function DropView({ placed, index }: { placed: Placed; index: number }) {
@@ -160,25 +188,8 @@ function DropView({ placed, index }: { placed: Placed; index: number }) {
   if (drop.kind === "photo") {
     return (
       <Motion effect={drop.effect} speed={drop.speed} rotate={drop.rotate} className="absolute" style={style}>
-        <Ph ratio={drop.ratio} label={drop.label} src={drop.src} tone={index} />
+        <Ph ratio={drop.ratio} label={drop.label} src={drop.src} video={drop.video} tone={index} />
       </Motion>
-    );
-  }
-  if (drop.kind === "polaroid") {
-    return (
-      <Motion effect="drift" speed={drop.speed} spin={6} rotate={drop.rotate} className="absolute" style={{ ...style, "--s-accent": drop.accent } as CSSProperties}>
-        <LoreShape item={{ kind: "polaroid", depth: "front", x: 0, y: 0, w: 100, caption: drop.caption, image: drop.src }} />
-      </Motion>
-    );
-  }
-  if (drop.kind === "merge") {
-    return (
-      <Merge
-        className="absolute"
-        style={{ ...style, "--s-accent": drop.accent } as CSSProperties}
-        base={<Ph ratio="4/5" label={drop.label} src={drop.src} tone={index + 1} />}
-        overlay={<LoreShape item={{ kind: "scoop", depth: "front", x: 0, y: 0, w: 100 }} />}
-      />
     );
   }
   return (
@@ -199,9 +210,7 @@ interface RainProps {
   seed: number;
   /** What the gray photo blocks should become. */
   labels: string[];
-  /** Polaroid captions. */
-  captions: string[];
-  /** How many rows of drops; each row adds about half a screen. */
+  /** How many rows of drops when there are no real photos; each row adds about half a screen. With photos, the rain is as long as they need. */
   rows?: number;
   /** The line that holds still while the rain falls past. */
   children?: ReactNode;
@@ -214,8 +223,6 @@ interface RainProps {
   deck?: Deck;
   /** Draw fruit when there are no cut-outs (the default). Off for a story: only its own fruit, or none. */
   drawn?: boolean;
-  /** Keep everything behind the line, so a paragraph held in the middle stays readable. */
-  behind?: boolean;
   /**
    * A clear lane down the middle, from and to (% of the width), for a
    * paragraph: nothing falls there, so the words sit on the cream with no box
@@ -223,20 +230,21 @@ interface RainProps {
    * fruit stays.
    */
   lane?: [number, number];
+  /** Gray blocks where photos would go, when there are none. Off on a page that has real photos elsewhere. */
+  placeholders?: boolean;
 }
 
-export function Rain({ seed, labels, captions, rows = 4, children, className = "", photos = [], cutouts = [], deck, drawn = true, behind = false, lane }: RainProps) {
-  const drops = scatter(seed, labels, captions, rows, photos, deck ?? new Deck(cutouts), drawn)
-    .map((d) => (behind || lane ? { ...d, front: false } : d))
+export function Rain({ seed, labels, rows: given = 4, children, className = "", photos = [], cutouts = [], deck, drawn = true, lane, placeholders = true }: RainProps) {
+  const { placed, rows } = scatter(seed, labels, given, photos, deck ?? new Deck(cutouts), drawn, placeholders, lane);
+  const drops = placed
     .filter((d) => !lane || d.left + d.width * (d.drop.kind === "fruit" ? 1.8 : 1) < lane[0] || d.left > lane[1]);
   // With a lane, a phone keeps only the fruit: everything else would sit under the words.
   const hide = (d: Placed) => (lane && d.drop.kind !== "fruit" ? "contents max-md:hidden" : "contents");
   return (
     <section className={`relative ${className}`} style={{ height: `${rows * 45 + 60}svh` }}>
       <div aria-hidden className="pointer-events-none absolute inset-0 z-10">
-        {drops
-          .filter((d) => !d.front)
-          .map((d, i) => (
+        {/* Everything falls behind the words: no photo or fruit ever covers text. */}
+        {drops.map((d, i) => (
             <div key={i} className={hide(d)}>
               <DropView placed={d} index={i} />
             </div>
@@ -248,14 +256,6 @@ export function Rain({ seed, labels, captions, rows = 4, children, className = "
           <div className="pointer-events-auto">{children}</div>
         </div>
       )}
-
-      <div aria-hidden className="pointer-events-none absolute inset-0 z-30">
-        {drops
-          .filter((d) => d.front)
-          .map((d, i) => (
-            <DropView key={i} placed={d} index={i} />
-          ))}
-      </div>
     </section>
   );
 }

@@ -66,9 +66,7 @@ export default async function BookPage({ searchParams }: BookPageProps) {
         photos={photos}
         deck={new Deck(pool.filter((c) => !margin.includes(c)))}
         drawn={false}
-        behind
         labels={stories.slice(0, 6).map((s) => s.title)}
-        captions={["A birthday", "A dinner at home", "A night at the café"]}
       >
         <p className="text-small uppercase tracking-[0.02em] text-content-dim">
           Gelato for your event
@@ -127,7 +125,7 @@ export default async function BookPage({ searchParams }: BookPageProps) {
             <p className="mt-10 max-w-xl text-content-dim">
               Curious what I’ve made before? See{" "}
               <Link
-                href="/story#what-i-make"
+                href="/flavors"
                 className="underline underline-offset-4 hover:text-content"
               >
                 everything I make

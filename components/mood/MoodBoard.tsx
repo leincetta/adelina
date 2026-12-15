@@ -9,17 +9,22 @@ export function Ph({
   ratio,
   label,
   src,
+  video,
   tone = 0,
 }: {
   ratio: string;
   label: string;
   src?: string;
+  /** A short silent loop; src is its first frame, shown until it plays. */
+  video?: string;
   tone?: number;
 }) {
   const shades = ["#d8cfbf", "#cdc3b1", "#e2dacb"];
   return (
     <div className="relative w-full overflow-hidden" style={{ aspectRatio: ratio, background: shades[tone % shades.length] }}>
-      {src ? (
+      {video ? (
+        <video src={video} poster={src} aria-label={label} autoPlay loop muted playsInline preload="metadata" className="absolute inset-0 h-full w-full object-cover" />
+      ) : src ? (
         // eslint-disable-next-line @next/next/no-img-element -- mood board photos are cropped by their frame
         <img src={src} alt={label} className="absolute inset-0 h-full w-full object-cover" />
       ) : (
@@ -52,7 +57,7 @@ function TileView({ tile, index }: { tile: Tile; index: number }) {
         {tile.href && tile.cta && (
           <Link
             href={tile.href}
-            className="mt-6 inline-block text-small uppercase tracking-[0.02em] underline underline-offset-4 hover:text-cherry"
+            className="mt-6 inline-block text-small uppercase tracking-[0.02em] underline underline-offset-4 hover:opacity-60"
           >
             {tile.cta} &rarr;
           </Link>

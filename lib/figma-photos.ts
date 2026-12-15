@@ -1,4 +1,5 @@
 import data from "./figma-photos.json";
+import notionMedia from "./notion-media.json";
 
 /**
  * Images from the "Assets" page of the Adelina brand file in Figma, one list
@@ -22,6 +23,10 @@ export interface Asset {
   cm?: number;
   /** Handwriting laid over this photo in Figma ("hand" layers on top of it). */
   overlays?: Overlay[];
+  /** A short silent loop to play in place of the photo; src is then its first frame. From Notion. */
+  video?: string;
+  /** The caption under it in Notion: its label on the site. */
+  caption?: string;
 }
 
 /** A handwritten note on a photo: ink on transparent, placed as a share (0 to 1) of the photo's width and height. */
@@ -52,8 +57,98 @@ export function handwritingOf(story: string): Record<string, Note> {
   return Object.fromEntries((HANDWRITING[story] ?? []).map((n) => [n.slot, n]));
 }
 
+/**
+ * The photos of these topics. A story with photos and videos on its Notion
+ * page (lib/notion-media.json, from `npm run notion:media`) uses those; one
+ * without still uses its Figma section.
+ */
 export function photosOf(...topics: string[]): Asset[] {
-  return topics.flatMap((t) => TOPICS[t] ?? []).filter((a) => !a.cutout);
+  return topics.flatMap((t) => (NOTION[t]?.length ? NOTION[t].map(notionAsset) : (TOPICS[t] ?? []).filter((a) => !a.cutout)));
+}
+
+interface NotionMedia {
+  src: string;
+  video?: string;
+  w: number;
+  h: number;
+  caption?: string;
+  /** "opening", a chapter number (0 is the first), or "any". */
+  place: "opening" | "any" | number;
+}
+
+const MANIFEST = notionMedia as {
+  stories: Record<string, NotionMedia[]>;
+  flavors?: Record<string, { media: NotionMedia[]; text: FlavorText[]; nutrition?: FlavorNutrition }>;
+};
+const NOTION = MANIFEST.stories;
+
+/** A block of a flavor's story, from its "Website" sub-page in Notion. */
+export interface FlavorText {
+  type: "p" | "h" | "quote" | "li";
+  text: string;
+}
+
+/** A flavor's photos and videos, from its "Website" sub-page in Notion, in page order. */
+export function flavorMedia(slug: string): Asset[] {
+  return (MANIFEST.flavors?.[slug]?.media ?? []).map(notionAsset);
+}
+
+/** A flavor's nutrition per 100 g and diet labels, worked out from its recipe by scripts/nutrition.mjs. */
+export interface FlavorNutrition {
+  per100: { kcal: number; fat: number; sat: number; carbs: number; sugars: number; protein: number; fiber: number; sodium: number };
+  contains: string[];
+  labels: string[];
+}
+
+/** A flavor's nutrition, or undefined when its recipe has no formula yet. */
+export function flavorNutrition(slug: string): FlavorNutrition | undefined {
+  return MANIFEST.flavors?.[slug]?.nutrition;
+}
+
+/** A flavor's story, from its "Website" sub-page in Notion: empty until it's written. */
+export function flavorStory(slug: string): FlavorText[] {
+  return MANIFEST.flavors?.[slug]?.text ?? [];
+}
+
+function notionAsset(m: NotionMedia): Asset {
+  return { src: m.src, w: m.w, h: m.h, cutout: false, name: m.caption ?? "", tags: [], video: m.video, caption: m.caption };
+}
+
+/**
+ * A site page's photos (Homepage: a "Page" row in Notion's Historias)
+ * dealt out to its sections, each photo to one section only. Media under the
+ * page's n-th heading goes to its n-th section; the rest is dealt in turn.
+ * With nothing in Notion, `fallback` is dealt instead.
+ */
+export function dealPageMedia(page: string, sections: number, fallback: Asset[]): Asset[][] {
+  const list = NOTION[page] ?? [];
+  const hands = Array.from({ length: sections }, (_, i) => list.filter((m) => m.place === i).map(notionAsset));
+  const rest = list.length ? list.filter((m) => typeof m.place !== "number" || m.place >= sections).map(notionAsset) : fallback;
+  rest.forEach((asset, i) => hands[i % sections].push(asset));
+  return hands;
+}
+
+/**
+ * A story's photos dealt out to the parts of its page, each photo to one part
+ * only, so nothing shows twice. Media dropped above the first heading in
+ * Notion goes to the opening, media under a chapter's heading to that
+ * chapter, and the rest ("anywhere", or a story still on Figma photos) is
+ * dealt in turn to every part, opening first.
+ *
+ * `parts` lists the page's rains in order: "opening", a chapter number, or
+ * any other name (the punctum, the pull quote) for a rain that only gets
+ * dealt ones. `keep` photos (stills, not videos) are set aside first, for the
+ * flavor cards.
+ */
+export function dealStoryMedia(story: string, parts: (string | number)[], keep = 0): { hands: Asset[][]; kept: Asset[] } {
+  const list = NOTION[story] ?? [];
+  const own = (part: string | number) => list.filter((m) => m.place === part).map(notionAsset);
+  const rest = list.length ? list.filter((m) => m.place === "any").map(notionAsset) : photosOf(story);
+  const kept = rest.filter((a) => !a.video).slice(-keep || rest.length);
+  const dealt = keep ? rest.filter((a) => !kept.includes(a)) : rest;
+  const hands = parts.map((part) => (part === "opening" || typeof part === "number" ? own(part) : []));
+  dealt.forEach((asset, i) => hands[i % hands.length].push(asset));
+  return { hands, kept: keep ? kept : [] };
 }
 
 /**

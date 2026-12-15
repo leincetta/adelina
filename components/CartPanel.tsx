@@ -66,7 +66,7 @@ export function CartPanel() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="fixed bottom-6 right-5 z-50 text-small uppercase tracking-[0.02em] bg-content text-surface px-6 py-4 hover:bg-cherry hover:text-bone transition-colors"
+        className="fixed bottom-6 right-5 z-50 text-small uppercase tracking-[0.02em] bg-content text-surface px-6 py-4 hover:opacity-80 transition-colors"
       >
         Cart ({totalCount})
       </button>
@@ -134,7 +134,7 @@ export function CartPanel() {
                           <button
                             type="button"
                             onClick={() => removeItem(item.pintDropId)}
-                            className="text-small tracking-[0.02em] text-content-dim hover:text-cherry transition-colors"
+                            className="text-small tracking-[0.02em] text-content-dim hover:opacity-60 transition-colors"
                           >
                             Remove
                           </button>
@@ -191,7 +191,7 @@ export function CartPanel() {
                   type="button"
                   onClick={handleCheckout}
                   disabled={!canCheckout || status === "submitting"}
-                  className="mt-6 w-full text-small uppercase tracking-[0.02em] bg-content text-surface px-6 py-4 hover:bg-cherry hover:text-bone transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="mt-6 w-full text-small uppercase tracking-[0.02em] bg-content text-surface px-6 py-4 hover:opacity-80 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {status === "submitting" ? "Starting checkout…" : "Checkout"}
                 </button>

@@ -4,10 +4,8 @@ import { siteConfig } from "@/lib/site-config";
 import { notFound } from "next/navigation";
 import { Rain } from "@/components/mood/Rain";
 import { StackScene } from "@/components/mood/Scenes";
-import { Zine } from "@/components/mood/Zine";
-import { cutoutsForStory, Deck, handwritingOf, Picker, photosOf } from "@/lib/figma-photos";
+import { cutoutsForStory, dealStoryMedia, Deck, Picker } from "@/lib/figma-photos";
 import { STORY_LORE } from "@/lib/lore";
-import { ZINE_MARKS } from "@/lib/zine";
 import { storyFruitText, storyThemeStyle, storyWhen } from "@/lib/story-theme";
 import { getAllStories, getStoryBySlug } from "@/lib/sanity/queries";
 
@@ -62,18 +60,23 @@ export default async function StoryPage({ params }: StoryPageProps) {
   const captions = (STORY_LORE[story.slug] ?? []).map((i) => i.caption).filter((c): c is string => Boolean(c));
   const accent = story.theme.accent;
 
-  // The story's own section on the Figma Assets page: its photos, and only
-  // its own fruit (the home mixes everything; a story keeps to its own).
-  const pick = new Picker(photosOf(story.slug));
-  const photos = photosOf(story.slug);
+  // The story's photos and videos: from its Notion page, each part of the page
+  // getting what was dropped under it (or its Figma section, if Notion has
+  // none). Only its own fruit: the home mixes everything; a story keeps to its own.
+  // Each rain on the page, in order; every photo goes to one of them only.
+  const parts = ["opening", ...(story.punctum ? ["punctum"] : []), ...story.chapters.map((_, i) => i), ...(story.pullQuote ? ["quote"] : [])];
+  // The flavor cards near the end get photos of their own, set aside first.
+  const { hands, kept } = dealStoryMedia(story.slug, parts, story.flavors.length);
+  const media = (part: string | number) => hands[parts.indexOf(part)] ?? [];
+  const pick = new Picker(kept);
   const fruit = cutoutsForStory(story.slug, storyFruitText(story));
   // One deck for the page, so a fruit doesn't fall twice before the others have.
   const cutouts = new Deck(fruit);
   const labels = [captions[0] ?? "The table", "A scoop up close", captions[1] ?? "The people", "A detail", story.place ?? "The place", "The first bite"];
-  const polaroids = captions.length ? captions : [storyWhen(story), story.place ?? story.title];
   const seed = [...story.slug].reduce((n, c) => n * 31 + c.charCodeAt(0), 7) % 997;
   // Every rain on the page: this story's photos and fruit, and nothing drawn.
-  const rain = { photos, deck: cutouts, labels, captions: polaroids, drawn: false };
+  // Gray stand-ins only while the story has no photos at all.
+  const rain = { deck: cutouts, labels, drawn: false, placeholders: hands.flat().length + kept.length === 0 };
   const chapters = story.chapters.map((chapter) => ({
     label: chapter.label,
     heading: chapter.heading ?? chapter.label ?? story.title,
@@ -81,25 +84,11 @@ export default async function StoryPage({ params }: StoryPageProps) {
   }));
 
   const flavorPhotos = story.flavors.map(() => pick.take("1/1")?.src);
-  // The zine spread (the recipe in your hand, photos on paper, notes on the photos). Trying it on Sala first.
-  const marks = ZINE_MARKS[story.slug];
-  const zine = Boolean(marks) && story.inside.length > 0;
-  const zinePhotos = zine
-    ? ([
-        { label: "Before", asset: pick.take("4/3"), marks: marks[0] },
-        { label: "The host", asset: pick.take("3/4", "tall"), marks: marks[1] },
-        { label: "The table", asset: pick.take("4/5"), marks: marks[2] },
-        { label: "The pints", asset: pick.take("4/3"), marks: marks[3] },
-        { label: "Two scoops each", asset: pick.take("4/5"), marks: marks[4] },
-      ] as const)
-    : undefined;
 
   return (
     <article className="story overflow-x-clip pb-16" style={storyThemeStyle(story.theme)} data-header-tone="dark">
-      {/* The pile at the bottom drops only this story's fruit too (components/mood/FruitPile). */}
-      <div hidden data-pile={JSON.stringify(fruit.map((c) => c.src))} />
       {/* Like the home: a rain of this story's photos and fruit, with its lines holding still as it falls past. */}
-      <Rain {...rain} seed={seed} rows={3}>
+      <Rain {...rain} photos={media("opening")} seed={seed} rows={3}>
         <p className="text-small uppercase tracking-[0.02em] s-muted">{[storyWhen(story), story.place].filter(Boolean).join(" · ")}</p>
         <h1 className="s-display mx-auto mt-4 max-w-[14ch] text-balance text-display leading-[0.86]">{story.title}</h1>
         {story.dek && <p className="mx-auto mt-6 max-w-[34ch] text-body">{story.dek}</p>}
@@ -109,14 +98,14 @@ export default async function StoryPage({ params }: StoryPageProps) {
       </Rain>
 
       {story.punctum && (
-        <Rain {...rain} seed={seed + 11}>
+        <Rain {...rain} photos={media("punctum")} seed={seed + 11}>
           <h2 className="s-display mx-auto max-w-[16ch] text-balance text-display leading-[0.86]">{story.punctum}</h2>
         </Rain>
       )}
 
       {/* A chapter is a paragraph to read: it sits in a clear lane on the cream, with the rain on both sides. */}
       {chapters.map((c, i) => (
-        <Rain key={i} {...rain} seed={seed + 23 * (i + 2)} rows={3} lane={[27, 73]}>
+        <Rain key={i} {...rain} photos={media(i)} seed={seed + 23 * (i + 2)} rows={3} lane={[27, 73]}>
           <div className="mx-auto max-w-[38ch] text-left">
             {c.label && <p className="text-small uppercase tracking-[0.02em] s-muted">{c.label}</p>}
             <h2 className="s-display mt-3 text-balance text-[clamp(2rem,4.5vw,3.6rem)] leading-[0.9]">{c.heading}</h2>
@@ -126,26 +115,12 @@ export default async function StoryPage({ params }: StoryPageProps) {
       ))}
 
       {story.pullQuote && (
-        <Rain {...rain} seed={seed + 97}>
+        <Rain {...rain} photos={media("quote")} seed={seed + 97}>
           <p className="s-display mx-auto max-w-[18ch] text-balance text-display leading-[0.9]">&ldquo;{story.pullQuote}&rdquo;</p>
         </Rain>
       )}
 
-      {zine && zinePhotos && (
-        <div className="mt-32 md:mt-48">
-          <Zine
-            title={story.flavors.map((l) => l.flavor.name).join(" and ") || story.title}
-            subtitle={story.place ?? storyWhen(story)}
-            recipe={story.inside}
-            aside={story.punctum}
-            note={story.flavors.map((l) => l.note).filter(Boolean).join(" ")}
-            notes={handwritingOf(story.slug)}
-            photos={[...zinePhotos]}
-          />
-        </div>
-      )}
-
-      {!zine && story.inside.length > 0 && (
+      {story.inside.length > 0 && (
         <section className="mt-32 px-5 sm:px-8">
           <p className="text-small uppercase tracking-[0.02em] s-muted">What&apos;s inside</p>
           <p className="mt-4 max-w-[22ch] text-balance text-display leading-[0.9]">

@@ -75,7 +75,7 @@ export function PintDropCard({ drop, flavor, imageUrl = flavor?.heroImageUrl, ti
             type="button"
             onClick={handleAdd}
             disabled={remaining <= 0}
-            className="flex-1 text-small uppercase tracking-[0.02em] bg-content text-surface px-6 py-3 hover:bg-cherry hover:text-bone transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex-1 text-small uppercase tracking-[0.02em] bg-content text-surface px-6 py-3 hover:opacity-80 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {remaining <= 0 ? "In cart" : justAdded ? "Added" : "Add to cart"}
           </button>

@@ -22,8 +22,6 @@ export default async function StoriesPage() {
   return (
     <div className="overflow-x-clip pt-28 pb-[16vw] md:pt-32">
       <h1 className="sr-only">Stories</h1>
-      {/* No fruit pile here (components/mood/FruitPile): each photo carries one of its own fruit instead. */}
-      <div hidden data-pile="none" />
       <StoryScatter
         stories={stories.map((story) => {
           // One of the story's own fruit, and only a single piece (not a handful of berries).

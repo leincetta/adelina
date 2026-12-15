@@ -1,0 +1,367 @@
+// Pulls the photos and videos of every published story from Notion into the
+// website.
+//
+//   npm run notion:media
+//
+// Drop images and videos anywhere on a story's page in the Notion "Historias"
+// database. Where you drop them is where they show:
+//
+//   above the first heading            the story's opening
+//   under a chapter heading            that chapter
+//   under "With", "What’s inside" or
+//   "Flavor notes"                     anywhere in the story
+//
+// A caption under an image becomes its label on the site.
+//
+// The home page has its own row in Historias (Kind: Page; Slug home), with one
+// heading per section of the page: media under a heading goes to that section,
+// media above the first goes anywhere.
+//
+// Flavors: each flavor in "Recipes" with Website ticked has a sub-page called
+// "Website". Only that sub-page is published: its words (the flavor's story) and
+// its photos and videos go on the flavor's page. Callouts on the sub-page are
+// notes to self and don't go on the site.
+//
+// The recipe's formula (the first JSON formula or Ingredient/grams table on the
+// recipe page) is read only to work out the nutrition per 100 g and the Vegan /
+// Lactose-free labels (scripts/nutrition.mjs). Only those totals are written;
+// the formula itself never leaves Notion.
+//
+// Only stories with "Publish" ticked are pulled: once a file is in public/ it
+// can be opened by anyone with its address, so an unpublished story's photos
+// never get copied. Unticking Publish takes them out again on the next run.
+//
+// Needs NOTION_API_KEY in .env.local, and the Historias and Recipes databases
+// shared with that connection (Notion: ••• → Connections). Videos need ffmpeg.
+//
+// What it writes:
+//   public/media/<story>/*.jpg   photos as they are in Notion, resized
+//   public/media/<story>/*.mp4   videos as short silent loops (max 15 s,
+//                                1280 px wide or less), colors as they are,
+//                                plus a .jpg still of the first frame
+//   public/media/flavors/<flavor>/   the same, for each flavor
+//   lib/notion-media.json        each story's media, in page order, with where
+//                                it goes; each flavor's media and story text
+//
+// Notion's own file links expire after an hour, which is why the files are
+// copied rather than linked.
+import { execFile } from "node:child_process";
+import { existsSync } from "node:fs";
+import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { promisify } from "node:util";
+import sharp from "sharp";
+import { GRADE } from "./image-styles.mjs";
+import { formulaInTable, formulaInText, nutritionOf } from "./nutrition.mjs";
+
+const run = promisify(execFile);
+const root = path.resolve(import.meta.dirname, "..");
+const OUT = path.join(root, "public/media");
+const MANIFEST = path.join(root, "lib/notion-media.json");
+const STORIES = process.env.NOTION_STORIES_DATA_SOURCE_ID ?? "3c325e57-2512-8056-8a51-000b6aa56c8d";
+const RECIPES = process.env.NOTION_RECIPES_DATA_SOURCE_ID ?? "37225e57-2512-8099-a587-000be4ec316d";
+/** The flavor folder inside public/media; no story may use this slug. */
+const FLAVOR_DIR = "flavors";
+const KEY = process.env.NOTION_API_KEY;
+
+/** Headings on a story page that aren't chapters: media under them goes anywhere in the story. */
+const NOT_CHAPTERS = ["with", "what’s inside", "what's inside", "flavor notes"];
+/** Videos are cut to this, so a page never loads a long film. */
+const MAX_SECONDS = 15;
+/** Bump when the video treatment changes, so every video is made again. */
+const VIDEO = 3;
+
+
+async function notion(endpoint, body) {
+  const res = await fetch(`https://api.notion.com/v1/${endpoint}`, {
+    method: body ? "POST" : "GET",
+    headers: { Authorization: `Bearer ${KEY}`, "Notion-Version": "2025-09-03", "Content-Type": "application/json" },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (res.status === 429) {
+    await new Promise((r) => setTimeout(r, 1000 * Number(res.headers.get("retry-after") ?? 1)));
+    return notion(endpoint, body);
+  }
+  if (!res.ok) {
+    const detail = await res.text();
+    if (res.status === 404 && endpoint.startsWith(`data_sources/${STORIES}`))
+      throw new Error("Notion can't see the Historias database. Share it with the site's connection: open Historias in Notion, ••• → Connections.");
+    if (res.status === 404 && endpoint.startsWith(`data_sources/${RECIPES}`))
+      throw new Error("Notion can't see the Recipes database. Share it with the site's connection: open Recipes in Notion, ••• → Connections.");
+    throw new Error(`Notion ${res.status} on ${endpoint}: ${detail}`);
+  }
+  return res.json();
+}
+
+const plain = (rich = []) => rich.map((t) => t.plain_text).join("").trim();
+
+/** Every published story: its slug and page id. */
+async function publishedStories() {
+  const stories = [];
+  let cursor;
+  do {
+    const page = await notion(`data_sources/${STORIES}/query`, {
+      filter: { property: "Publish", checkbox: { equals: true } },
+      start_cursor: cursor,
+    });
+    for (const row of page.results) {
+      const slug = plain(row.properties.Slug?.rich_text);
+      if (slug) stories.push({ slug, id: row.id, title: plain(row.properties.Name?.title) });
+      else console.warn(`  skipped "${plain(row.properties.Name?.title)}": it has no Slug`);
+    }
+    cursor = page.has_more ? page.next_cursor : undefined;
+  } while (cursor);
+  return stories;
+}
+
+/** Every flavor with Website ticked: its slug and page id. */
+async function websiteFlavors() {
+  const flavors = [];
+  let cursor;
+  do {
+    const page = await notion(`data_sources/${RECIPES}/query`, {
+      filter: { property: "Website", checkbox: { equals: true } },
+      start_cursor: cursor,
+    });
+    for (const row of page.results) {
+      const slug = plain(row.properties.Slug?.rich_text);
+      if (slug) flavors.push({ slug, id: row.id });
+      else console.warn(`  skipped flavor "${plain(row.properties.Name?.title)}": it has no Slug`);
+    }
+    cursor = page.has_more ? page.next_cursor : undefined;
+  } while (cursor);
+  return flavors;
+}
+
+const TEXT_BLOCKS = { paragraph: "p", heading_1: "h", heading_2: "h", heading_3: "h", quote: "quote", bulleted_list_item: "li", numbered_list_item: "li" };
+
+/**
+ * A flavor's "Website" sub-page: its story, paragraph by paragraph, and its
+ * photos and videos. Only the sub-page is read, never the recipe around it.
+ */
+async function websiteOf(top) {
+  const sub = top.find((b) => b.type === "child_page" && b.child_page.title.trim().toLowerCase() === "website");
+  if (!sub) return { media: [], text: [] };
+  const media = [];
+  const text = [];
+  async function walk(blocks) {
+    for (const b of blocks) {
+      if (b.type === "callout" || b.type === "child_page" || b.type === "child_database") continue;
+      if (TEXT_BLOCKS[b.type]) {
+        const t = plain(b[b.type].rich_text);
+        if (t) text.push({ type: TEXT_BLOCKS[b.type], text: t });
+      } else if (b.type === "image" || b.type === "video") {
+        const m = b[b.type];
+        const url = m.type === "file" ? m.file.url : m.external?.url;
+        if (url && (m.type === "file" || /\.(jpe?g|png|webp|gif|heic|mp4|mov|m4v|webm)(\?|$)/i.test(url)))
+          media.push({ id: b.id, kind: b.type === "video" ? "video" : "photo", url, caption: plain(m.caption), edited: b.last_edited_time, place: "any" });
+      }
+      if (b.has_children && b.type !== "child_page" && b.type !== "child_database") await walk(await children(b.id));
+    }
+  }
+  await walk(await children(sub.id));
+  return { media, text };
+}
+
+/**
+ * The first formula on a recipe page, read from the page's own blocks (never the
+ * Website sub-page): a JSON block with "ingredients", or an Ingredient/grams table.
+ */
+async function formulaOf(top) {
+  for (const b of top) {
+    if (b.type === "child_page" || b.type === "child_database") continue;
+    if (b.type === "table") {
+      const rows = (await children(b.id)).filter((r) => r.type === "table_row").map((r) => r.table_row.cells.map((c) => plain(c)));
+      const lines = formulaInTable(rows);
+      if (lines) return lines;
+    } else if (b[b.type]?.rich_text) {
+      const lines = formulaInText(plain(b[b.type].rich_text));
+      if (lines) return lines;
+    }
+  }
+  return null;
+}
+
+async function children(id) {
+  const blocks = [];
+  let cursor;
+  do {
+    const page = await notion(`blocks/${id}/children?page_size=100${cursor ? `&start_cursor=${cursor}` : ""}`);
+    blocks.push(...page.results);
+    cursor = page.has_more ? page.next_cursor : undefined;
+  } while (cursor);
+  return blocks;
+}
+
+/**
+ * The images and videos on a story page, in order, each with where it goes:
+ * "opening", a chapter number (0 for the first chapter), or "any".
+ */
+async function mediaOn(pageId) {
+  const found = [];
+  let place = "opening";
+  let chapter = -1;
+  async function walk(blocks) {
+    for (const b of blocks) {
+      if (b.type === "heading_1" || b.type === "heading_2") {
+        const text = plain(b[b.type].rich_text).toLowerCase();
+        place = NOT_CHAPTERS.includes(text) ? "any" : ++chapter;
+      } else if (b.type === "image" || b.type === "video") {
+        const m = b[b.type];
+        const url = m.type === "file" ? m.file.url : m.external?.url;
+        // A YouTube or Vimeo link isn't a file we can copy; skip it.
+        if (url && (m.type === "file" || /\.(jpe?g|png|webp|gif|heic|mp4|mov|m4v|webm)(\?|$)/i.test(url)))
+          found.push({ id: b.id, kind: b.type === "video" ? "video" : "photo", url, caption: plain(m.caption), edited: b.last_edited_time, place });
+        else console.warn(`  skipped a ${b.type} that links to a site rather than a file: ${url}`);
+      } else if (b.has_children && b.type !== "child_page" && b.type !== "child_database") {
+        // Toggles and columns: the media inside them counts, where they sit.
+        await walk(await children(b.id));
+      }
+    }
+  }
+  await walk(await children(pageId));
+  return found;
+}
+
+async function download(url, to) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`download failed (${res.status})`);
+  await writeFile(to, Buffer.from(await res.arrayBuffer()));
+}
+
+/** iPhone photos (HEIC) can't be read by sharp; macOS converts them to JPEG first. */
+async function readable(from) {
+  // sharp reads a HEIC's header but can't decode the picture, so ask by format.
+  const format = await sharp(from).metadata().then((m) => m.format, () => undefined);
+  if (format && format !== "heif") return from;
+  const jpeg = `${from}.jpg`;
+  await run("sips", ["-s", "format", "jpeg", from, "--out", jpeg]);
+  return jpeg;
+}
+
+/** A photo: turned upright and at most 2000 px, its colors as they are. */
+export async function makePhoto(from, to) {
+  const source = await readable(from);
+  const resized = await sharp(source).rotate().resize({ width: 2000, height: 2000, fit: "inside", withoutEnlargement: true }).toBuffer();
+  if (source !== from) await rm(source);
+  const out = await sharp(resized).jpeg({ quality: 85, mozjpeg: true }).toFile(to);
+  return { w: out.width, h: out.height };
+}
+
+/** A video: a silent loop of up to 15 s, at most 1280 px wide, colors as they are, with a still of its first frame. */
+export async function makeVideo(from, to, still) {
+  await run("ffmpeg", [
+    "-y", "-loglevel", "error", "-i", from, "-t", String(MAX_SECONDS), "-an",
+    "-vf", "scale='min(1280,iw)':-2,fps=30",
+    "-c:v", "libx264", "-preset", "slow", "-crf", "28", "-pix_fmt", "yuv420p", "-movflags", "+faststart", to,
+  ]);
+  const frame = `${to}.frame.png`;
+  await run("ffmpeg", ["-y", "-loglevel", "error", "-i", to, "-frames:v", "1", frame]);
+  const out = await sharp(frame).jpeg({ quality: 80, mozjpeg: true }).toFile(still);
+  await rm(frame);
+  return { w: out.width, h: out.height };
+}
+
+/** Copies a page's media into `dir` (served at `base`), making only what changed; removes what was taken off. */
+async function copy(label, dir, base, media) {
+  await mkdir(dir, { recursive: true });
+  const kept = [];
+  for (const m of media) {
+    const name = m.id.replaceAll("-", "").slice(-12);
+    const file = `${name}.${m.kind === "video" ? "mp4" : "jpg"}`;
+    const before = known.get(m.id);
+    const fresh =
+      before && before.edited === m.edited && previous.grade === GRADE && (m.kind === "photo" || previous.video === VIDEO) && existsSync(path.join(dir, file));
+    let size = before && { w: before.w, h: before.h };
+    if (!fresh) {
+      const raw = path.join(tmp, name);
+      try {
+        await download(m.url, raw);
+        size = m.kind === "video" ? await makeVideo(raw, path.join(dir, file), path.join(dir, `${name}.jpg`)) : await makePhoto(raw, path.join(dir, file));
+        console.log(`  ${label}: ${m.kind} ${file}${m.caption ? ` “${m.caption}”` : ""}`);
+      } catch (error) {
+        console.warn(`  ${label}: couldn't make ${m.kind} ${m.id}: ${error.message}`);
+        continue;
+      } finally {
+        await rm(raw, { force: true });
+      }
+    }
+    kept.push({
+      block: m.id,
+      edited: m.edited,
+      kind: m.kind,
+      // A video's src is its still; the video itself is in `video`.
+      src: `${base}/${name}.jpg`,
+      ...(m.kind === "video" ? { video: `${base}/${file}` } : {}),
+      w: size.w,
+      h: size.h,
+      caption: m.caption || undefined,
+      place: m.place,
+    });
+  }
+  // Files of media that was taken off the page.
+  const keep = new Set(kept.flatMap((m) => [path.basename(m.src), m.video && path.basename(m.video)].filter(Boolean)));
+  for (const f of await readdir(dir)) if (!keep.has(f)) await rm(path.join(dir, f));
+  console.log(`${label}: ${kept.filter((m) => m.kind === "photo").length} photos, ${kept.filter((m) => m.kind === "video").length} videos`);
+  return kept;
+}
+
+let previous, known, tmp;
+
+async function main() {
+  if (!KEY) throw new Error("NOTION_API_KEY is missing from .env.local.");
+  previous = existsSync(MANIFEST) ? JSON.parse(await readFile(MANIFEST, "utf8")) : { stories: {} };
+  known = new Map(
+    [...Object.values(previous.stories).flat(), ...Object.values(previous.flavors ?? {}).flatMap((f) => f.media)].map((m) => [m.block, m]),
+  );
+  tmp = path.join(tmpdir(), "adelina-notion-media");
+  await mkdir(tmp, { recursive: true });
+
+  const manifest = { grade: GRADE, video: VIDEO, stories: {} };
+  const stories = await publishedStories();
+  console.log(`${stories.length} published ${stories.length === 1 ? "story" : "stories"}`);
+
+  for (const story of stories) {
+    if (story.slug === FLAVOR_DIR) {
+      console.warn(`  skipped story "${story.title}": its Slug "${FLAVOR_DIR}" is kept for the flavors`);
+      continue;
+    }
+    manifest.stories[story.slug] = await copy(story.slug, path.join(OUT, story.slug), `/media/${story.slug}`, await mediaOn(story.id));
+  }
+
+  manifest.flavors = {};
+  const flavors = await websiteFlavors();
+  console.log(`${flavors.length} flavors on the website`);
+  for (const flavor of flavors) {
+    const top = await children(flavor.id);
+    const { media, text } = await websiteOf(top);
+    const dir = path.join(OUT, FLAVOR_DIR, flavor.slug);
+    manifest.flavors[flavor.slug] = { media: await copy(flavor.slug, dir, `/media/${FLAVOR_DIR}/${flavor.slug}`, media), text };
+    const formula = await formulaOf(top);
+    const nutrition = formula ? nutritionOf(formula) : null;
+    if (!formula) console.warn(`  ${flavor.slug}: no formula on the recipe page, so no nutrition`);
+    else if (nutrition.unknown) console.warn(`  ${flavor.slug}: no nutrition: add ${nutrition.unknown.join(", ")} to scripts/nutrition.mjs`);
+    else manifest.flavors[flavor.slug].nutrition = nutrition;
+  }
+  if (existsSync(path.join(OUT, FLAVOR_DIR)))
+    for (const d of await readdir(path.join(OUT, FLAVOR_DIR)))
+      if (!manifest.flavors[d]) await rm(path.join(OUT, FLAVOR_DIR, d), { recursive: true, force: true });
+
+  // Stories that were unpublished (or renamed) since the last run: their files go.
+  if (existsSync(OUT))
+    for (const d of await readdir(OUT))
+      if (d !== FLAVOR_DIR && !manifest.stories[d]) {
+        await rm(path.join(OUT, d), { recursive: true, force: true });
+        console.log(`${d}: removed (not published)`);
+      }
+
+  await writeFile(MANIFEST, JSON.stringify(manifest, null, 2) + "\n");
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  main().catch((error) => {
+    console.error(error.message);
+    process.exit(1);
+  });
+}

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { Motion } from "@/components/mood/Motion";
 
 export type ScatterStory = {
@@ -37,12 +37,6 @@ const CORNERS: Record<string, CSSProperties> = {
 };
 
 const SHADES = ["#d8cfbf", "#cdc3b1", "#e2dacb"];
-/** Wait this long on a photo before it lifts, so passing over the page doesn't set things moving. */
-const INTENT = 180;
-/** The space a lifted photo fills: between the top menu and the bottom bar, with a margin to leave by. */
-const TOP = 80;
-const BOTTOM = 48;
-
 type Tone = "dark" | "light";
 
 /** How light the photo is where the title sits (top-left), so the title can stay readable: dark or cream. */
@@ -65,56 +59,13 @@ function toneOf(img: HTMLImageElement): Tone {
 }
 
 /**
- * The stories as prints scattered on a table, like the home: different sizes,
+ * The stories (or the flavors) as prints scattered on a table, like the home: different sizes,
  * a little tilted, tucked under each other, each drifting at its own speed as
- * you scroll. Just the photo, the date and the title.
- *
- * Rest the pointer on one and it lifts off the table, straightens and fills
- * the screen; click to go in. Move off it, scroll, or press Escape and it
- * settles back. It only moves itself, never the page, so nothing else shifts.
- * On a phone (no hover) a tap goes straight in.
+ * you scroll. Just the photo, the date and the title; click one to go in.
+ * Nothing moves on hover.
  */
 export function StoryScatter({ stories }: { stories: ScatterStory[] }) {
-  const [open, setOpen] = useState<number | null>(null);
-  const [lift, setLift] = useState<CSSProperties | undefined>(undefined);
   const [tones, setTones] = useState<Record<number, Tone>>({});
-  const timer = useRef<number | undefined>(undefined);
-  const cards = useRef<(HTMLDivElement | null)[]>([]);
-
-  const close = () => {
-    window.clearTimeout(timer.current);
-    setOpen(null);
-    setLift(undefined);
-  };
-
-  const raise = (i: number) => {
-    const el = cards.current[i];
-    if (!el) return;
-    // Its size without the tilt, and its center (a tilt turns around the center, so that stays put).
-    const w = el.offsetWidth;
-    const h = el.offsetHeight;
-    const r = el.getBoundingClientRect();
-    const room = { w: window.innerWidth * 0.94, h: window.innerHeight - TOP - BOTTOM };
-    const s = Math.min(room.w / w, room.h / h);
-    const dx = window.innerWidth / 2 - (r.left + r.width / 2);
-    const dy = TOP + room.h / 2 - (r.top + r.height / 2);
-    setOpen(i);
-    setLift({ transform: `translate(${dx}px, ${dy}px) scale(${s})` });
-  };
-
-  // Scrolling or Escape puts it back on the table.
-  useEffect(() => {
-    if (open === null) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
-    window.addEventListener("scroll", close, { passive: true, once: true });
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("scroll", close);
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
-
-  useEffect(() => () => window.clearTimeout(timer.current), []);
 
   const look = (i: number, img: HTMLImageElement) => {
     try {
@@ -129,17 +80,13 @@ export function StoryScatter({ stories }: { stories: ScatterStory[] }) {
     <div className="flex flex-col">
       {stories.map((story, i) => {
         const spot = SPOTS[i % SPOTS.length];
-        const isOpen = open === i;
         const tone = tones[i] ?? "dark";
         return (
           <Motion
             key={story.href}
             effect="parallax"
             speed={spot.speed}
-            // A lifted photo comes over everything else on the page (but under the menus).
-            className={`relative w-[var(--wm)] ml-[var(--lm)] mt-[var(--mtm)] md:w-[var(--w)] md:ml-[var(--l)] md:mt-[var(--mt)] ${
-              isOpen ? "z-40" : ""
-            }`}
+            className="relative w-[var(--wm)] ml-[var(--lm)] mt-[var(--mtm)] md:w-[var(--w)] md:ml-[var(--l)] md:mt-[var(--mt)]"
             style={
               {
                 "--w": `${spot.w}vw`,
@@ -151,23 +98,7 @@ export function StoryScatter({ stories }: { stories: ScatterStory[] }) {
               } as CSSProperties
             }
           >
-            <div
-              ref={(el) => {
-                cards.current[i] = el;
-              }}
-              className="relative transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]"
-              style={isOpen && lift ? lift : { transform: `rotate(${spot.rotate}deg)` }}
-              onPointerEnter={(e) => {
-                if (e.pointerType !== "mouse") return;
-                window.clearTimeout(timer.current);
-                timer.current = window.setTimeout(() => raise(i), INTENT);
-              }}
-              onPointerLeave={(e) => {
-                if (e.pointerType !== "mouse") return;
-                window.clearTimeout(timer.current);
-                if (isOpen) close();
-              }}
-            >
+            <div className="relative" style={{ transform: `rotate(${spot.rotate}deg)` }}>
               <Link
                 href={story.href}
                 className="relative block w-full overflow-hidden"
@@ -198,7 +129,7 @@ export function StoryScatter({ stories }: { stories: ScatterStory[] }) {
                   src={story.fruit.src}
                   alt=""
                   aria-hidden
-                  className={`pointer-events-none absolute transition-opacity duration-300 ${isOpen ? "opacity-0" : ""}`}
+                  className="pointer-events-none absolute"
                   style={{ ...CORNERS[spot.fruit], width: story.fruit.width }}
                 />
               )}

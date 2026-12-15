@@ -249,7 +249,7 @@ export function BookingForm({ flavors, initialFlavors = [] }: BookingFormProps) 
       <button
         type="submit"
         disabled={status === "submitting"}
-        className="text-small uppercase tracking-[0.02em] bg-content text-surface px-8 py-4 hover:bg-cherry hover:text-bone transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        className="text-small uppercase tracking-[0.02em] bg-content text-surface px-8 py-4 hover:opacity-80 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
       >
         {status === "submitting" ? "Sending…" : "Let’s talk"}
       </button>

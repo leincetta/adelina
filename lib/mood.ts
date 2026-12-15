@@ -272,7 +272,7 @@ export function fillBoard(board: Board, pick: Picker, cutouts: Asset[] | Deck = 
     return pick.active ? [] : [tile];
   });
   // Each falling object becomes a cut-out: the one whose Figma name matches the
-  // story's fruit if there is one (Sala's maracuyá falls as maracuyá), otherwise the next one
+  // story's fruit if there is one (Sala's passion fruit falls as passion fruit), otherwise the next one
   // in the deck, so no fruit shows up twice before every other has had a turn.
   const things = deck.size
     ? board.things.flatMap((t): Thing[] => {

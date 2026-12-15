@@ -105,9 +105,9 @@ export const placeholderFlavors: Flavor[] = [
     isPlaceholder: true,
   },
   {
-    _id: "placeholder-maracuya-sorbet",
-    name: "Maracuyá Sorbet",
-    slug: "maracuya-sorbet",
+    _id: "placeholder-passion-fruit-sorbet",
+    name: "Passion Fruit Sorbet",
+    slug: "passion-fruit-sorbet",
     category: "classic",
     shortDescription: "Passion fruit, water and sugar. Bright, sour, and dairy-free.",
     longDescription:
@@ -292,7 +292,7 @@ export const placeholderStories: PlaceholderStory[] = [
   },
   {
     _id: "placeholder-story-sala",
-    title: "Maracuyá and Blackberry for a Table of Strangers",
+    title: "Passion Fruit and Blackberry for a Table of Strangers",
     slug: "sala",
     date: "2026-12-13",
     place: "Juliana's home, Brooklyn",
@@ -314,7 +314,7 @@ export const placeholderStories: PlaceholderStory[] = [
       {
         label: "This week",
         heading: "Two flavors, two cups",
-        body: "Two flavors, so everyone has something. A maracuyá sorbet with no dairy, for anyone who can't have it. And a blackberry gelato, the berries cooked and strained of every seed.\n\nJuliana also told me about helado de paila, the ice cream from Ecuador that's stirred by hand in a big pan set over ice. And about taxo, a fruit I'd never heard of. You can't find it in New York.",
+        body: "Two flavors, so everyone has something. A passion fruit sorbet with no dairy, for anyone who can't have it. And a blackberry gelato, the berries cooked and strained of every seed.\n\nJuliana also told me about helado de paila, the ice cream from Ecuador that's stirred by hand in a big pan set over ice. And about taxo, a fruit I'd never heard of. You can't find it in New York.",
       },
       {
         label: "Sunday, 2pm",
@@ -325,12 +325,12 @@ export const placeholderStories: PlaceholderStory[] = [
     punctum: "Seven of the eleven had never been to her place.",
     punctumEs: "Siete de los once nunca habían estado en su casa.",
     inside: [
-      { name: "Maracuyá sorbet", detail: "Unsweetened passion fruit pulp, water and sugar. No dairy." },
+      { name: "Passion fruit sorbet", detail: "Unsweetened passion fruit pulp, water and sugar. No dairy." },
       { name: "Blackberry gelato", detail: "Blackberries cooked, blended and strained, folded into milk and cream." },
       { name: "Two pints each", detail: "About two scoops for every guest. One flavor per cup." },
     ],
     flavors: [
-      { slug: "maracuya-sorbet", note: "First batch. Made dairy-free so everyone at the table can have some." },
+      { slug: "passion-fruit-sorbet", note: "First batch. Made dairy-free so everyone at the table can have some." },
       { slug: "blackberry-gelato", note: "First batch. Seeds strained out so it stays smooth." },
     ],
     tasteHeading: "Want these at your table?",

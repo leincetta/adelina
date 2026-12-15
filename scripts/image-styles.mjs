@@ -2,47 +2,17 @@
 // (used by scripts/figma-sync.mjs). Kept apart so they can be tried on a
 // single file:
 //
-//   node scripts/image-styles.mjs grade photo.jpg out.jpg
 //   node scripts/image-styles.mjs ink handwriting.jpg out.webp [red|blue|brown]
 import sharp from "sharp";
 
-/** Bump when the grade changes, so the sync makes every photo again. */
-export const GRADE = 1;
+/**
+ * Photos go up as they are: no color grade or filter, only resized. Bump this
+ * when that treatment changes, so the syncs make every photo again.
+ */
+export const GRADE = 3;
 
 /** Ink colors for handwriting, from the layer name in Figma ("sala · recipe · red"). Brown is the default. */
 export const INKS = { brown: [58, 38, 28], red: [196, 48, 36], blue: [36, 66, 168] };
-
-/**
- * The Adelina grade, for photos (not cut-outs): printed on paper rather than
- * shot for a screen. Whites a little warm, a touch less contrast, the darkest
- * parts a dark brown instead of black, colors slightly calmer, and a fine film
- * grain. Takes and returns a sharp pipeline.
- */
-export async function grade(image) {
-  const { data, info } = await image
-    .flatten({ background: "#f6f0e5" })
-    .modulate({ saturation: 0.9 })
-    // Less contrast, and nothing reaches pure black: the darkest point is 22.
-    .linear(0.9, 22)
-    // Warm: a little more red, a little less blue.
-    .recomb([
-      [1.03, 0.02, 0],
-      [0, 1, 0],
-      [0, 0.02, 0.93],
-    ])
-    .removeAlpha()
-    .raw()
-    .toBuffer({ resolveWithObject: true });
-
-  // Film grain: small random brightness changes, the same on all three channels.
-  for (let i = 0; i < data.length; i += 3) {
-    const n = (Math.random() + Math.random() - 1) * 9;
-    data[i] = Math.max(0, Math.min(255, data[i] + n));
-    data[i + 1] = Math.max(0, Math.min(255, data[i + 1] + n));
-    data[i + 2] = Math.max(0, Math.min(255, data[i + 2] + n));
-  }
-  return sharp(data, { raw: info });
-}
 
 /**
  * Handwriting: a phone photo of a note on paper becomes clean ink on a
@@ -93,7 +63,6 @@ export async function ink(image, color = "brown", { trim = true } = {}) {
 // Try one file from the command line.
 if (import.meta.url === `file://${process.argv[1]}`) {
   const [what, from, to, color] = process.argv.slice(2);
-  if (what === "grade") await (await grade(sharp(from).rotate())).jpeg({ quality: 82 }).toFile(to);
-  else if (what === "ink") await (await ink(sharp(from), color)).webp({ quality: 90, alphaQuality: 95 }).toFile(to);
-  else console.error("Usage: node scripts/image-styles.mjs grade|ink <in> <out> [red|blue|brown]");
+  if (what === "ink") await (await ink(sharp(from), color)).webp({ quality: 90, alphaQuality: 95 }).toFile(to);
+  else console.error("Usage: node scripts/image-styles.mjs ink <in> <out> [red|blue|brown]");
 }

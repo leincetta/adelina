@@ -9,7 +9,7 @@ import { siteConfig } from "@/lib/site-config";
 /** English only for now. */
 const LEFT_LINKS = [
   { href: "/stories", en: "Stories" },
-  { href: "/story", en: "About" },
+  { href: "/flavors", en: "Flavors" },
 ];
 const RIGHT_LINKS = [
   { href: "/shop", en: "Shop" },

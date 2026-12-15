@@ -1,0 +1,173 @@
+{
+  "grade": 3,
+  "video": 3,
+  "stories": {},
+  "flavors": {
+    "zabaione": {
+      "media": [],
+      "text": [],
+      "nutrition": {
+        "per100": {
+          "kcal": 179,
+          "fat": 7.4,
+          "sat": 4,
+          "carbs": 21.4,
+          "sugars": 20.6,
+          "protein": 4.9,
+          "fiber": 0.2,
+          "sodium": 104
+        },
+        "contains": [
+          "milk",
+          "egg",
+          "alcohol"
+        ],
+        "labels": []
+      }
+    },
+    "chocolate": {
+      "media": [],
+      "text": [],
+      "nutrition": {
+        "per100": {
+          "kcal": 217,
+          "fat": 11.1,
+          "sat": 6.8,
+          "carbs": 28.1,
+          "sugars": 24.3,
+          "protein": 4.1,
+          "fiber": 2.2,
+          "sodium": 91
+        },
+        "contains": [
+          "milk",
+          "soy"
+        ],
+        "labels": []
+      }
+    },
+    "fior-di-latte": {
+      "media": [],
+      "text": [],
+      "nutrition": {
+        "per100": {
+          "kcal": 175,
+          "fat": 7.1,
+          "sat": 4.3,
+          "carbs": 23.8,
+          "sugars": 23.7,
+          "protein": 4.5,
+          "fiber": 0.1,
+          "sodium": 121
+        },
+        "contains": [
+          "milk"
+        ],
+        "labels": []
+      }
+    },
+    "rum-caramelized-banana": {
+      "media": [],
+      "text": [],
+      "nutrition": {
+        "per100": {
+          "kcal": 169,
+          "fat": 5.6,
+          "sat": 3.4,
+          "carbs": 25.2,
+          "sugars": 22.5,
+          "protein": 3.5,
+          "fiber": 0.8,
+          "sodium": 98
+        },
+        "contains": [
+          "milk",
+          "alcohol"
+        ],
+        "labels": []
+      }
+    },
+    "lemon-sorbet": {
+      "media": [],
+      "text": [],
+      "nutrition": {
+        "per100": {
+          "kcal": 71,
+          "fat": 0,
+          "sat": 0,
+          "carbs": 18.4,
+          "sugars": 17.1,
+          "protein": 0.1,
+          "fiber": 0.5,
+          "sodium": 0
+        },
+        "contains": [],
+        "labels": [
+          "Vegan",
+          "Lactose-free"
+        ]
+      }
+    },
+    "mascarpone-gelato": {
+      "media": [],
+      "text": [],
+      "nutrition": {
+        "per100": {
+          "kcal": 210,
+          "fat": 10.8,
+          "sat": 6.8,
+          "carbs": 25,
+          "sugars": 24.9,
+          "protein": 3.9,
+          "fiber": 0.1,
+          "sodium": 49
+        },
+        "contains": [
+          "milk"
+        ],
+        "labels": []
+      }
+    },
+    "blackberry-gelato": {
+      "media": [],
+      "text": [],
+      "nutrition": {
+        "per100": {
+          "kcal": 184,
+          "fat": 8.4,
+          "sat": 5.2,
+          "carbs": 24.3,
+          "sugars": 23.1,
+          "protein": 4,
+          "fiber": 0.8,
+          "sodium": 50
+        },
+        "contains": [
+          "milk"
+        ],
+        "labels": []
+      }
+    },
+    "passion-fruit-sorbet": {
+      "media": [],
+      "text": [],
+      "nutrition": {
+        "per100": {
+          "kcal": 111,
+          "fat": 0.1,
+          "sat": 0,
+          "carbs": 28.3,
+          "sugars": 26.2,
+          "protein": 0.4,
+          "fiber": 0.9,
+          "sodium": 4
+        },
+        "contains": [],
+        "labels": [
+          "Vegan",
+          "Lactose-free"
+        ]
+      }
+    }
+  }
+}

@@ -18,7 +18,7 @@
 //   lib/figma-photos.json      the images of each topic (section), in order,
 //                              with their size; the pages lay them out
 //
-// Photos get the Adelina grade on the way in (scripts/image-styles.mjs). The
+// Photos go up as they are, only resized (no filter). The
 // "Handwriting" section is special: each image there is a phone photo of a
 // note, named "<story> · <slot>" (optionally "· red" or "· blue"), and comes
 // out as clean ink on a transparent background, for that story's page.
@@ -31,7 +31,7 @@ import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import sharp from "sharp";
 import path from "node:path";
-import { GRADE, INKS, grade, ink } from "./image-styles.mjs";
+import { GRADE, INKS, ink } from "./image-styles.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 const config = JSON.parse(await readFile(path.join(root, "figma.config.json"), "utf8"));
@@ -264,7 +264,7 @@ if (config.assetsPage) {
     const resized = original.resize({ width: cutout ? 1200 : 2000, height: cutout ? 1200 : 2000, fit: "inside", withoutEnlargement: true });
     const out = cutout
       ? resized.webp({ quality: 85, alphaQuality: 90 })
-      : (await grade(sharp(await resized.toBuffer()))).jpeg({ quality: 82, mozjpeg: true });
+      : resized.jpeg({ quality: 82, mozjpeg: true });
     const { width, height } = await out.toFile(path.join(dir, file));
     info[ref] = cutout
       ? { file, w: width, h: height, cutout, trimmed: true, shape: await shapeOf(path.join(dir, file)) }
