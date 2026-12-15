@@ -235,6 +235,19 @@ export function photoStrip(labels: string[], objects: LoreKind[], flip = false):
  * on that photo's own shape. Once a topic has photos, spots left without one
  * are dropped instead of showing gray. Cut-outs replace the drawn objects.
  */
+const CUTOUT_NAMES: Partial<Record<LoreKind, RegExp>> = {
+  lemon: /\blemon\b(?!\s*slice)/i,
+  "lemon-slice": /lemon slice/i,
+  berries: /blackberr/i,
+  maracuya: /maracuy|passion/i,
+  cherry: /cherr/i,
+};
+
+function matchCutout(kind: LoreKind, cutouts: Asset[]): Asset | undefined {
+  const name = CUTOUT_NAMES[kind];
+  return name ? cutouts.find((a) => name.test(a.name.normalize("NFD").replace(/[\u0300-\u036f]/g, ""))) : undefined;
+}
+
 export function fillBoard(board: Board, pick: Picker, cutouts: Asset[] = [], main?: Asset): Board {
   let first = true;
   const tiles = board.tiles.flatMap((tile): Tile[] => {
@@ -245,6 +258,10 @@ export function fillBoard(board: Board, pick: Picker, cutouts: Asset[] = [], mai
     if (photo) return [{ ...tile, src: photo.src, ratio: ratioOf(photo) }];
     return pick.active ? [] : [tile];
   });
-  const things = cutouts.length ? board.things.map((t, i) => ({ ...t, src: cutouts[i % cutouts.length].src })) : board.things;
+  // Each falling object becomes a cut-out: the one whose Figma name matches the
+  // story's fruit if there is one (Sala's maracuyá falls as maracuyá), otherwise the next one.
+  const things = cutouts.length
+    ? board.things.map((t, i) => ({ ...t, src: (matchCutout(t.kind, cutouts) ?? cutouts[i % cutouts.length]).src }))
+    : board.things;
   return { ...board, tiles, things };
 }

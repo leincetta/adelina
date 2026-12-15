@@ -111,7 +111,7 @@ function scatter(seed: number, labels: string[], captions: string[], rows: numbe
           top,
           width: 5 + rand() * 5,
           front: rand() < 0.35,
-          drop: { kind: "fruit", fruit: pick(FRUIT), spin: (rand() < 0.5 ? -1 : 1) * (120 + rand() * 260), speed: 0.6 + rand() * 1.4, rotate: rand() * 60 - 30, src: cutouts.length && rand() < 0.7 ? pick(cutouts).src : undefined },
+          drop: { kind: "fruit", fruit: pick(FRUIT), spin: (rand() < 0.5 ? -1 : 1) * (120 + rand() * 260), speed: 0.6 + rand() * 1.4, rotate: rand() * 60 - 30, src: cutouts.length ? pick(cutouts).src : undefined },
         });
       }
     }
@@ -177,7 +177,7 @@ interface RainProps {
   className?: string;
   /** Real photos for the photo, polaroid and scoop drops. Gray blocks until there are some. */
   photos?: Asset[];
-  /** Transparent cut-outs that fall instead of (most of) the drawn fruit. */
+  /** Transparent cut-outs that fall instead of the drawn fruit (the drawings are only a fallback when there are none). */
   cutouts?: Asset[];
 }
 
