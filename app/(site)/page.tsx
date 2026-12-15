@@ -101,7 +101,7 @@ const RAIN = {
 
 // DRAFTS from Leandro's notes, for him to edit: nothing here is final.
 const ABOUT_WHO: string[] = [
-  "I’m from Argentina, and I’m a graphic designer. For many years I designed at Google, here in New York.",
+  "I’m from Argentina, and I live in New York. For many years I worked as a graphic designer.",
   "Then I took a master class with Morgan Morano, the gelato chef, and something clicked. I wanted to make things with my hands again, things you can share across a table.",
   "So now I make gelato, in small batches, in Brooklyn.",
 ];
