@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Rain } from "@/components/mood/Rain";
 import { Sticker } from "@/components/lore/Sticker";
 import { getSiteSettings } from "@/lib/sanity/queries";
-import { allTopics, cutoutsOf, photosOf } from "@/lib/figma-photos";
+import { allTopics, cutoutsOf, Deck, photosOf } from "@/lib/figma-photos";
 
 /** The rain mixes everything in the Figma Assets page: the "vibe" section first, then every story. */
 const TOPICS = ["vibe", ...allTopics().filter((t) => t !== "vibe" && t !== "pints")];
@@ -47,34 +47,36 @@ const LINE = "max-w-[14ch] text-balance text-display leading-[0.86]";
 
 export default async function HomePage() {
   const settings = await getSiteSettings();
+  // One deck for the whole page: every fruit falls once before any falls again.
+  const deck = new Deck(CUTOUTS);
 
   return (
     <div className="overflow-x-clip">
       <div className="relative">
-        <Rain photos={PHOTOS} cutouts={CUTOUTS} seed={7} rows={3} labels={LABELS} captions={CAPTIONS}>
+        <Rain photos={PHOTOS} deck={deck} seed={7} rows={3} labels={LABELS} captions={CAPTIONS}>
           <h1 className={LINE}>{settings.homepageTagline}</h1>
           {settings.homepageSubline && <p className="mx-auto mt-6 max-w-[30ch] text-body">{settings.homepageSubline}</p>}
         </Rain>
         <Sticker href="/book" label="Gelato for your event" rotate={12} className="right-[5%] top-[60svh] z-40 w-[8rem] md:top-[30svh] md:w-[10rem]" />
       </div>
 
-      <Rain photos={PHOTOS} cutouts={CUTOUTS} seed={21} labels={LABELS} captions={CAPTIONS}>
+      <Rain photos={PHOTOS} deck={deck} seed={21} labels={LABELS} captions={CAPTIONS}>
         <h2 className={LINE}>A scoop takes you back to being a kid.</h2>
       </Rain>
 
-      <Rain photos={PHOTOS} cutouts={CUTOUTS} seed={42} labels={LABELS} captions={CAPTIONS}>
+      <Rain photos={PHOTOS} deck={deck} seed={42} labels={LABELS} captions={CAPTIONS}>
         <h2 className={LINE}>It melts, so you share it now.</h2>
       </Rain>
 
-      <Rain photos={PHOTOS} cutouts={CUTOUTS} seed={99} labels={LABELS} captions={CAPTIONS}>
+      <Rain photos={PHOTOS} deck={deck} seed={99} labels={LABELS} captions={CAPTIONS}>
         <h2 className={LINE}>Strangers at one table. A spoon each.</h2>
       </Rain>
 
-      <Rain photos={PHOTOS} cutouts={CUTOUTS} seed={137} rows={3} labels={LABELS} captions={CAPTIONS}>
+      <Rain photos={PHOTOS} deck={deck} seed={137} rows={3} labels={LABELS} captions={CAPTIONS}>
         <h2 className={LINE}>Made in small batches, for people, not shelves.</h2>
       </Rain>
 
-      <Rain photos={PHOTOS} cutouts={CUTOUTS} seed={256} rows={3} labels={LABELS} captions={CAPTIONS}>
+      <Rain photos={PHOTOS} deck={deck} seed={256} rows={3} labels={LABELS} captions={CAPTIONS}>
         <h2 className={LINE}>The next scoop could be yours.</h2>
         <div className="mt-10 flex flex-wrap justify-center gap-4">
           <Link

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { MoodBoard } from "@/components/mood/MoodBoard";
 import { GalleryScene, WordsScene, ZoomScene } from "@/components/mood/Scenes";
 import { fillBoard, heroBoard, storyRow } from "@/lib/mood";
-import { cutoutsOf, cutoutsOrVibe, Picker, photosOf, ratioOf } from "@/lib/figma-photos";
+import { cutoutsOf, Deck, Picker, photosOf, ratioOf } from "@/lib/figma-photos";
 import { STORY_LORE } from "@/lib/lore";
 import { storyWhen } from "@/lib/story-theme";
 import { getAllStories } from "@/lib/sanity/queries";
@@ -17,8 +17,12 @@ export const metadata: Metadata = {
 export default async function StoriesPage() {
   const stories = await getAllStories();
   const vibe = new Picker(photosOf("vibe", "kitchen"));
-  const row = (story: (typeof stories)[number], i: number) =>
-    fillBoard(storyRow(story, i), new Picker(photosOf(story.slug)), cutoutsOrVibe(story.slug));
+  // One deck of the shared fruit for the whole page; a story with its own cut-outs uses those.
+  const vibeDeck = new Deck(cutoutsOf("vibe"));
+  const row = (story: (typeof stories)[number], i: number) => {
+    const own = cutoutsOf(story.slug);
+    return fillBoard(storyRow(story, i), new Picker(photosOf(story.slug)), own.length ? new Deck(own) : vibeDeck);
+  };
 
   return (
     <div className="overflow-x-clip">
@@ -30,7 +34,7 @@ export default async function StoriesPage() {
             ["A birthday", "A dinner", "A flavor someone missed", "The kitchen"],
             ["spoon", "lemon-slice", "cherry", "berries"],
             { kicker: "Stories", accent: "var(--color-maracuya)" },
-          ), vibe, cutoutsOf("vibe"))}
+          ), vibe, vibeDeck)}
         />
       </div>
 

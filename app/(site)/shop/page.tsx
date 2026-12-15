@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { getActivePintDrops } from "@/lib/shop";
 import { getAllFlavors } from "@/lib/sanity/queries";
 import { Reveal } from "@/components/Reveal";
@@ -9,6 +8,7 @@ import { CartPanel } from "@/components/CartPanel";
 import { MoodBoard } from "@/components/mood/MoodBoard";
 import { fillBoard, photoStrip } from "@/lib/mood";
 import { photosOf, Picker } from "@/lib/figma-photos";
+import { siteConfig } from "@/lib/site-config";
 
 export const metadata: Metadata = {
   title: "Shop",
@@ -55,14 +55,16 @@ export default async function ShopPage() {
             ) : (
               <>
                 <p className="mt-6 max-w-[32ch] text-body">
-                  Pints come out in small batches and go fast. Pint Club members hear about the next one a day early.
+                  Pints come out in small batches and go fast. The next drop goes up on Instagram first.
                 </p>
-                <Link
-                  href="/join"
+                <a
+                  href={siteConfig.instagram}
+                  target="_blank"
+                  rel="noreferrer noopener"
                   className="mt-8 inline-block bg-tinta px-8 py-4 text-small uppercase tracking-[0.02em] text-crema transition-colors hover:bg-cherry"
                 >
-                  Join the Pint Club
-                </Link>
+                  Follow {siteConfig.instagramHandle}
+                </a>
               </>
             )}
           </div>

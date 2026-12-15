@@ -16,12 +16,80 @@ export interface Asset {
   name: string;
   /** "hero", "wide" or "tall", from the layer name. */
   tags: string[];
+  /** Real-world size, longest side in cm, from the Figma name ("· 7cm"). */
+  cm?: number;
 }
 
 const TOPICS = (data as { topics: Record<string, Asset[]> }).topics;
 
 export function photosOf(...topics: string[]): Asset[] {
   return topics.flatMap((t) => TOPICS[t] ?? []).filter((a) => !a.cutout);
+}
+
+/**
+ * The images of a "many" group: every cut-out tagged "many" that shares the
+ * first word of its name ("Pistachio · many", "Pistachio open · many").
+ */
+export function groupOf(cut: Asset, cutouts: Asset[]): Asset[] {
+  const word = (a: Asset) => a.name.trim().split(/\s+/)[0].toLowerCase();
+  return cutouts.filter((a) => a.tags.includes("many") && word(a) === word(cut));
+}
+
+/**
+ * One centimeter of real fruit on screen. Every falling cut-out is drawn with
+ * it, so they keep their real proportions to each other at any screen size: a
+ * cherry is never bigger than a lemon slice.
+ */
+export const CM = "clamp(0.9rem, 2vw, 1.75rem)";
+
+/** CSS width of a cut-out drawn to scale, from its real size; undefined if it has none. */
+export function cutoutWidth(a: Asset | undefined): string | undefined {
+  if (!a?.cm) return undefined;
+  const across = a.w / Math.max(a.w, a.h); // the cm is the longest side; width may be the shorter one
+  return `calc(${CM} * ${+(a.cm * across).toFixed(2)})`;
+}
+
+/**
+ * Deals cut-outs like cards: every one comes out once before any comes out
+ * again, so the same fruit doesn't show up twice close together. A "many"
+ * group (all the pistachios) is one card. Make one per page and share it.
+ */
+export class Deck {
+  private cards: Asset[][];
+  private used = new Set<number>();
+  private next = 0;
+
+  constructor(cutouts: Asset[]) {
+    const word = (a: Asset) => a.name.trim().split(/\s+/)[0].toLowerCase();
+    const groups = new Map<string, Asset[]>();
+    for (const a of cutouts) {
+      const key = a.tags.includes("many") ? `many:${word(a)}` : a.src;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key)!.push(a);
+    }
+    this.cards = [...groups.values()];
+  }
+
+  get size() {
+    return this.cards.length;
+  }
+
+  /**
+   * The next card not dealt yet (a single cut-out, or a whole "many" group).
+   * With `want`, a matching card is dealt first if one is still in the deck.
+   */
+  deal(want?: (a: Asset) => boolean): Asset[] | undefined {
+    if (!this.cards.length) return undefined;
+    if (this.used.size === this.cards.length) this.used.clear(); // all dealt: shuffle back in
+    let i = want ? this.cards.findIndex((c, k) => !this.used.has(k) && c.some(want)) : -1;
+    if (i < 0) {
+      while (this.used.has(this.next % this.cards.length)) this.next++;
+      i = this.next % this.cards.length;
+      this.next++;
+    }
+    this.used.add(i);
+    return this.cards[i];
+  }
 }
 
 export function cutoutsOf(...topics: string[]): Asset[] {

@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { siteConfig } from "@/lib/site-config";
 import { notFound } from "next/navigation";
 import { MoodBoard } from "@/components/mood/MoodBoard";
 import { GalleryScene, SplitScene, StackScene, WordsScene, ZoomScene } from "@/components/mood/Scenes";
 import { fillBoard, heroBoard, storyObjects, textBoard } from "@/lib/mood";
-import { cutoutsOrVibe, Picker, photosOf, ratioOf } from "@/lib/figma-photos";
+import { cutoutsOrVibe, Deck, Picker, photosOf, ratioOf } from "@/lib/figma-photos";
 import { STORY_LORE } from "@/lib/lore";
 import { storyThemeStyle, storyWhen } from "@/lib/story-theme";
 import { getAllStories, getStoryBySlug } from "@/lib/sanity/queries";
@@ -65,7 +66,8 @@ export default async function StoryPage({ params }: StoryPageProps) {
   // order of importance: the opening pile, the zoom, chapters, flavors, and
   // whatever is left goes in the gallery.
   const pick = new Picker(photosOf(story.slug));
-  const cutouts = cutoutsOrVibe(story.slug);
+  // One deck for the page, so a fruit doesn't fall twice before the others have.
+  const cutouts = new Deck(cutoutsOrVibe(story.slug));
   const rawHero = heroBoard(
     story.title,
     story.dek,
@@ -178,9 +180,14 @@ export default async function StoryPage({ params }: StoryPageProps) {
           <Link href={bookHref} className="s-button px-7 py-4 text-small uppercase tracking-[0.02em]">
             Plan your gelato
           </Link>
-          <Link href="/join" className="s-button-ghost px-7 py-4 text-small uppercase tracking-[0.02em]">
-            Hear about the next one
-          </Link>
+          <a
+            href={siteConfig.instagram}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="s-button-ghost px-7 py-4 text-small uppercase tracking-[0.02em]"
+          >
+            Follow {siteConfig.instagramHandle}
+          </a>
         </div>
       </section>
 

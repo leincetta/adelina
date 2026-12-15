@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { siteConfig } from "@/lib/site-config";
 import { Logo } from "./Logo";
-import { SignupForm } from "./SignupForm";
 
 export function Footer() {
   return (
@@ -27,7 +26,6 @@ export function Footer() {
           >
             {siteConfig.instagramHandle}
           </a>
-          <SignupForm variant="link" />
         </div>
 
         <nav className="flex gap-6 text-small uppercase tracking-[0.02em] text-content-dim">
@@ -44,7 +42,7 @@ export function Footer() {
             About
           </Link>
           <Link href="/book" className="hover:text-content transition-colors">
-            Gelato for your event
+            Contact
           </Link>
         </nav>
       </div>

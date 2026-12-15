@@ -3,91 +3,119 @@
     "vibe": [
       {
         "src": "/photos/291bb7a552c9265b7ffe714315374be564ecc868.webp",
-        "w": 1024,
-        "h": 1024,
+        "w": 800,
+        "h": 840,
         "cutout": true,
-        "name": "Fruit · lemon",
-        "tags": []
+        "name": "Fruit · lemon · 11cm",
+        "tags": [],
+        "cm": 11
       },
       {
         "src": "/photos/ddc5b0069a37ec02849503c43c6a98bcd573bc16.webp",
-        "w": 1024,
-        "h": 1024,
+        "w": 837,
+        "h": 874,
         "cutout": true,
-        "name": "Fruit · lemon slice",
-        "tags": []
+        "name": "Fruit · lemon slice · 7cm",
+        "tags": [],
+        "cm": 7
       },
       {
-        "src": "/photos/d220292d962b682cae6d81df1c41b33b0abcc396.webp",
-        "w": 1024,
-        "h": 1024,
+        "src": "/photos/dc3a05d09d364acc076dc7e70645341201aa4be7.webp",
+        "w": 576,
+        "h": 755,
         "cutout": true,
-        "name": "Fruit · blackberries",
-        "tags": []
+        "name": "Blackberry · many · 2.5cm",
+        "tags": [
+          "many"
+        ],
+        "cm": 2.5
       },
       {
         "src": "/photos/6a13b68d3ef9c8eedb96c497299d0bbc57b64cd4.webp",
-        "w": 1024,
-        "h": 1024,
+        "w": 864,
+        "h": 915,
         "cutout": true,
-        "name": "Fruit · cherries",
-        "tags": []
+        "name": "Fruit · cherries · 6cm",
+        "tags": [],
+        "cm": 6
       },
       {
         "src": "/photos/2be529237d3a23af66af3b992d31acf973a2c3ac.webp",
-        "w": 1024,
-        "h": 1024,
+        "w": 816,
+        "h": 801,
         "cutout": true,
-        "name": "Fruit · maracuyá",
-        "tags": []
+        "name": "Fruit · maracuyá · 7cm",
+        "tags": [],
+        "cm": 7
       },
       {
         "src": "/photos/1e252f63f1805e47593f4b0bb927d9a7e80fca70.webp",
         "w": 1024,
-        "h": 1024,
+        "h": 630,
         "cutout": true,
-        "name": "Fruit · matcha",
-        "tags": []
+        "name": "Matcha · still · 18cm",
+        "tags": [
+          "still"
+        ],
+        "cm": 18
       },
       {
         "src": "/photos/d5b47feaf7cbbaabed5e55435a77f70aca2c2e02.webp",
-        "w": 1024,
-        "h": 1024,
+        "w": 874,
+        "h": 843,
         "cutout": true,
-        "name": "Fruit · peach",
-        "tags": []
+        "name": "Fruit · peach · 10cm",
+        "tags": [],
+        "cm": 10
       },
       {
         "src": "/photos/f874f5b95347ba44f08de254ca08c9da3feaf9e5.webp",
-        "w": 1024,
-        "h": 1024,
+        "w": 720,
+        "h": 926,
         "cutout": true,
-        "name": "Fruit · fig",
-        "tags": []
+        "name": "Fruit · fig · 6cm",
+        "tags": [],
+        "cm": 6
       },
       {
-        "src": "/photos/b6577b7433bae47376bb25709e3387dd74d81ad4.webp",
-        "w": 1024,
-        "h": 1024,
+        "src": "/photos/52817c1d3d5d387462b7524dc15f9a7238e72cbd.webp",
+        "w": 697,
+        "h": 851,
         "cutout": true,
-        "name": "Fruit · chocolate",
-        "tags": []
+        "name": "Fruit · chocolate · 9cm",
+        "tags": [],
+        "cm": 9
       },
       {
-        "src": "/photos/873382fcbd6da059fe0d8514dd442dd39e7fe2a4.webp",
-        "w": 1024,
-        "h": 1024,
+        "src": "/photos/ae251497b5231058c1bd69ceb3e02eba78fcd997.webp",
+        "w": 612,
+        "h": 580,
         "cutout": true,
-        "name": "Fruit · pistachios",
-        "tags": []
+        "name": "Pistachio · many · 2.5cm",
+        "tags": [
+          "many"
+        ],
+        "cm": 2.5
+      },
+      {
+        "src": "/photos/c184b22fcf7ad8031a53d579d9ac5fed4769b922.webp",
+        "w": 709,
+        "h": 602,
+        "cutout": true,
+        "name": "Pistachio open · many · 2.5cm",
+        "tags": [
+          "many"
+        ],
+        "cm": 2.5
       },
       {
         "src": "/photos/8a2fda760edc3c6975275312cafe9b9fd7aa9e1b.webp",
-        "w": 1024,
-        "h": 1024,
+        "w": 946,
+        "h": 837,
         "cutout": true,
-        "name": "Fruit · banana",
-        "tags": []
+        "name": "Fruit · banana · 19cm",
+        "tags": [],
+        "cm": 19
       }
     ],
     "me": [],

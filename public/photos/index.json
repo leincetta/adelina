@@ -1,68 +1,86 @@
 {
   "291bb7a552c9265b7ffe714315374be564ecc868": {
     "file": "291bb7a552c9265b7ffe714315374be564ecc868.webp",
-    "w": 1024,
-    "h": 1024,
-    "cutout": true
+    "w": 800,
+    "h": 840,
+    "cutout": true,
+    "trimmed": true
   },
   "ddc5b0069a37ec02849503c43c6a98bcd573bc16": {
     "file": "ddc5b0069a37ec02849503c43c6a98bcd573bc16.webp",
-    "w": 1024,
-    "h": 1024,
-    "cutout": true
+    "w": 837,
+    "h": 874,
+    "cutout": true,
+    "trimmed": true
   },
-  "d220292d962b682cae6d81df1c41b33b0abcc396": {
-    "file": "d220292d962b682cae6d81df1c41b33b0abcc396.webp",
-    "w": 1024,
-    "h": 1024,
-    "cutout": true
+  "dc3a05d09d364acc076dc7e70645341201aa4be7": {
+    "file": "dc3a05d09d364acc076dc7e70645341201aa4be7.webp",
+    "w": 576,
+    "h": 755,
+    "cutout": true,
+    "trimmed": true
   },
   "6a13b68d3ef9c8eedb96c497299d0bbc57b64cd4": {
     "file": "6a13b68d3ef9c8eedb96c497299d0bbc57b64cd4.webp",
-    "w": 1024,
-    "h": 1024,
-    "cutout": true
+    "w": 864,
+    "h": 915,
+    "cutout": true,
+    "trimmed": true
   },
   "2be529237d3a23af66af3b992d31acf973a2c3ac": {
     "file": "2be529237d3a23af66af3b992d31acf973a2c3ac.webp",
-    "w": 1024,
-    "h": 1024,
-    "cutout": true
+    "w": 816,
+    "h": 801,
+    "cutout": true,
+    "trimmed": true
   },
   "1e252f63f1805e47593f4b0bb927d9a7e80fca70": {
     "file": "1e252f63f1805e47593f4b0bb927d9a7e80fca70.webp",
     "w": 1024,
-    "h": 1024,
-    "cutout": true
+    "h": 630,
+    "cutout": true,
+    "trimmed": true
   },
   "d5b47feaf7cbbaabed5e55435a77f70aca2c2e02": {
     "file": "d5b47feaf7cbbaabed5e55435a77f70aca2c2e02.webp",
-    "w": 1024,
-    "h": 1024,
-    "cutout": true
+    "w": 874,
+    "h": 843,
+    "cutout": true,
+    "trimmed": true
   },
   "f874f5b95347ba44f08de254ca08c9da3feaf9e5": {
     "file": "f874f5b95347ba44f08de254ca08c9da3feaf9e5.webp",
-    "w": 1024,
-    "h": 1024,
-    "cutout": true
+    "w": 720,
+    "h": 926,
+    "cutout": true,
+    "trimmed": true
   },
-  "b6577b7433bae47376bb25709e3387dd74d81ad4": {
-    "file": "b6577b7433bae47376bb25709e3387dd74d81ad4.webp",
-    "w": 1024,
-    "h": 1024,
-    "cutout": true
+  "52817c1d3d5d387462b7524dc15f9a7238e72cbd": {
+    "file": "52817c1d3d5d387462b7524dc15f9a7238e72cbd.webp",
+    "w": 697,
+    "h": 851,
+    "cutout": true,
+    "trimmed": true
   },
-  "873382fcbd6da059fe0d8514dd442dd39e7fe2a4": {
-    "file": "873382fcbd6da059fe0d8514dd442dd39e7fe2a4.webp",
-    "w": 1024,
-    "h": 1024,
-    "cutout": true
+  "ae251497b5231058c1bd69ceb3e02eba78fcd997": {
+    "file": "ae251497b5231058c1bd69ceb3e02eba78fcd997.webp",
+    "w": 612,
+    "h": 580,
+    "cutout": true,
+    "trimmed": true
+  },
+  "c184b22fcf7ad8031a53d579d9ac5fed4769b922": {
+    "file": "c184b22fcf7ad8031a53d579d9ac5fed4769b922.webp",
+    "w": 709,
+    "h": 602,
+    "cutout": true,
+    "trimmed": true
   },
   "8a2fda760edc3c6975275312cafe9b9fd7aa9e1b": {
     "file": "8a2fda760edc3c6975275312cafe9b9fd7aa9e1b.webp",
-    "w": 1024,
-    "h": 1024,
-    "cutout": true
+    "w": 946,
+    "h": 837,
+    "cutout": true,
+    "trimmed": true
   }
 }

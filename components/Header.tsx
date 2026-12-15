@@ -4,15 +4,16 @@ import Link from "next/link";
 import { useEffect, useState, type CSSProperties } from "react";
 import { usePathname } from "next/navigation";
 import { Logo } from "./Logo";
+import { siteConfig } from "@/lib/site-config";
 
 /** English only for now. */
 const LEFT_LINKS = [
   { href: "/stories", en: "Stories" },
-  { href: "/shop", en: "Shop" },
+  { href: "/story", en: "About" },
 ];
 const RIGHT_LINKS = [
-  { href: "/story", en: "About" },
-  { href: "/book", en: "Gelato for your event" },
+  { href: "/shop", en: "Shop" },
+  { href: "/book", en: "Contact" },
 ];
 const ALL_LINKS = [...LEFT_LINKS, ...RIGHT_LINKS];
 
@@ -185,9 +186,14 @@ export function Header() {
           <p className="text-center">
             Small-batch gelato
           </p>
-          <Link href="/join" className="justify-self-end text-right hover:underline">
-            Join the Pint Club &rarr;
-          </Link>
+          <a
+            href={siteConfig.instagram}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="justify-self-end text-right hover:underline"
+          >
+            Follow {siteConfig.instagramHandle} &#8599;
+          </a>
         </div>
       </div>
     </>

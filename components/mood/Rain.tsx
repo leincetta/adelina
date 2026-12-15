@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { LoreShape, type LoreKind } from "@/components/lore/LoreObject";
 import { Merge, Motion } from "@/components/mood/Motion";
 import { Ph } from "@/components/mood/MoodBoard";
-import { ratioOf, type Asset } from "@/lib/figma-photos";
+import { cutoutWidth, Deck, ratioOf, type Asset } from "@/lib/figma-photos";
 
 /**
  * The home page's rain: photos, fruit, polaroids and scoops scattered over
@@ -40,7 +40,7 @@ type Drop =
   | { kind: "photo"; label: string; ratio: string; effect: "reveal" | "parallax"; speed: number; rotate: number; src?: string }
   | { kind: "polaroid"; caption: string; speed: number; rotate: number; accent: string; src?: string }
   | { kind: "merge"; label: string; accent: string; src?: string }
-  | { kind: "fruit"; fruit: LoreKind; spin: number; speed: number; rotate: number; src?: string };
+  | { kind: "fruit"; fruit: LoreKind; spin: number; speed: number; rotate: number; src?: string; still?: boolean; size?: string };
 
 interface Placed {
   drop: Drop;
@@ -55,7 +55,7 @@ interface Placed {
  * Scatters drops over a 3-column grid of cells with jitter, so the rain is
  * dense but things rarely pile exactly on top of each other.
  */
-function scatter(seed: number, labels: string[], captions: string[], rows: number, photos: Asset[], cutouts: Asset[]): Placed[] {
+function scatter(seed: number, labels: string[], captions: string[], rows: number, photos: Asset[], deck: Deck): Placed[] {
   const rand = seeded(seed);
   const pick = <T,>(list: T[]) => list[Math.floor(rand() * list.length)];
   // Real photos, when the Figma topics have some: each drop takes the next one.
@@ -106,13 +106,37 @@ function scatter(seed: number, labels: string[], captions: string[], rows: numbe
           drop: { kind: "merge", label: labels[label++ % labels.length], accent: pick(ACCENTS), src: photo()?.src },
         });
       } else {
-        placed.push({
-          left: baseLeft + rand() * 10,
-          top,
-          width: 5 + rand() * 5,
-          front: rand() < 0.35,
-          drop: { kind: "fruit", fruit: pick(FRUIT), spin: (rand() < 0.5 ? -1 : 1) * (120 + rand() * 260), speed: 0.6 + rand() * 1.4, rotate: rand() * 60 - 30, src: cutouts.length ? pick(cutouts).src : undefined },
-        });
+        // Dealt from the page's deck, so the same fruit doesn't fall twice close together.
+        const card = deck.deal();
+        const cut = card?.[0];
+        const left = baseLeft + rand() * 10;
+        const width = 5 + rand() * 5;
+        const front = rand() < 0.35;
+        const tumble = () => ({ spin: (rand() < 0.5 ? -1 : 1) * (120 + rand() * 260), speed: 0.6 + rand() * 1.4, rotate: rand() * 60 - 30 });
+        if (cut?.tags.includes("many")) {
+          // Small things (a pistachio) fall as a loose handful: each one its own
+          // drop, with its own spin and speed, so they tumble apart.
+          const group = card!;
+          const count = 3 + Math.floor(rand() * 3);
+          for (let k = 0; k < count; k++) {
+            const piece = pick(group);
+            placed.push({
+              left: Math.min(left + rand() * 12 - 4, 96),
+              top: Math.min(top + rand() * (12 / rows) - 2, 96),
+              width: width * 0.45,
+              front,
+              drop: { kind: "fruit", fruit: pick(FRUIT), ...tumble(), src: piece.src, size: cutoutWidth(piece) },
+            });
+          }
+        } else {
+          placed.push({
+            left,
+            top,
+            width,
+            front,
+            drop: { kind: "fruit", fruit: pick(FRUIT), ...tumble(), src: cut?.src, still: cut?.tags.includes("still"), size: cutoutWidth(cut) },
+          });
+        }
       }
     }
   }
@@ -124,7 +148,11 @@ function DropView({ placed, index }: { placed: Placed; index: number }) {
   const style: CSSProperties = {
     left: `${placed.left}%`,
     top: `${placed.top}%`,
-    width: drop.kind === "fruit" ? `max(${drop.src ? placed.width * 1.8 : placed.width}%, ${drop.src ? "5rem" : "2.75rem"})` : `max(${placed.width}%, 7.5rem)`,
+    // Cut-outs with a real size are drawn to one shared scale (see CM); the rest guess.
+    width:
+      drop.kind === "fruit"
+        ? (drop.size ?? `max(${drop.src ? placed.width * 1.8 : placed.width}%, ${drop.src ? "5rem" : "2.75rem"})`)
+        : `max(${placed.width}%, 7.5rem)`,
   };
 
   if (drop.kind === "photo") {
@@ -152,7 +180,8 @@ function DropView({ placed, index }: { placed: Placed; index: number }) {
     );
   }
   return (
-    <Motion effect="fall" spin={drop.spin} speed={drop.speed} rotate={drop.rotate} className="absolute" style={style}>
+    // Things that can't roll (powder, a cup), tagged "still" in Figma, float upright instead of tumbling.
+    <Motion effect={drop.still ? "drift" : "fall"} spin={drop.still ? 0 : drop.spin} speed={drop.speed} rotate={drop.still ? 0 : drop.rotate} className="absolute" style={style}>
       {drop.src ? (
         // eslint-disable-next-line @next/next/no-img-element -- a transparent cut-out from the Figma Assets page
         <img src={drop.src} alt="" className="w-full drop-shadow-[0_14px_18px_rgba(20,10,5,0.25)]" />
@@ -179,10 +208,12 @@ interface RainProps {
   photos?: Asset[];
   /** Transparent cut-outs that fall instead of the drawn fruit (the drawings are only a fallback when there are none). */
   cutouts?: Asset[];
+  /** One deck shared by every rain on the page, so fruit doesn't repeat from one to the next. */
+  deck?: Deck;
 }
 
-export function Rain({ seed, labels, captions, rows = 4, children, className = "", photos = [], cutouts = [] }: RainProps) {
-  const drops = scatter(seed, labels, captions, rows, photos, cutouts);
+export function Rain({ seed, labels, captions, rows = 4, children, className = "", photos = [], cutouts = [], deck }: RainProps) {
+  const drops = scatter(seed, labels, captions, rows, photos, deck ?? new Deck(cutouts));
   return (
     <section className={`relative ${className}`} style={{ height: `${rows * 45 + 60}svh` }}>
       <div aria-hidden className="pointer-events-none absolute inset-0 z-10">

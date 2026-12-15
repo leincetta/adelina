@@ -137,7 +137,8 @@ if (config.assetsPage) {
   const info = {}; // ref -> { file, w, h, cutout }
   const infoPath = path.join(dir, "index.json"); // cache, so unchanged images aren't downloaded again
   const cache = existsSync(infoPath) ? JSON.parse(await readFile(infoPath, "utf8")) : {};
-  const missing = refs.filter((ref) => !cache[ref] || !existsSync(path.join(dir, cache[ref].file)));
+  // Cut-outs saved before trimming existed are made again.
+  const missing = refs.filter((ref) => !cache[ref] || !existsSync(path.join(dir, cache[ref].file)) || (cache[ref].cutout && !cache[ref].trimmed));
   const { meta } = missing.length ? await figma(`/files/${config.fileKey}/images`) : { meta: { images: {} } };
 
   for (const ref of refs) {
@@ -153,10 +154,14 @@ if (config.assetsPage) {
     // A cut-out is an image with real see-through areas, not just an alpha channel.
     const cutout = Boolean(hasAlpha) && (await original.clone().stats()).channels[3]?.min < 200;
     const file = `${ref}.${cutout ? "webp" : "jpg"}`;
+    // Cut-outs are trimmed to the object itself, so an image's size is the
+    // fruit's size and not the empty space around it (that's what lets the site
+    // draw them all to scale).
+    if (cutout) original.trim({ threshold: 1 });
     const resized = original.resize({ width: cutout ? 1200 : 2000, height: cutout ? 1200 : 2000, fit: "inside", withoutEnlargement: true });
     const out = cutout ? resized.webp({ quality: 85, alphaQuality: 90 }) : resized.flatten({ background: "#f6f0e5" }).jpeg({ quality: 82, mozjpeg: true });
     const { width, height } = await out.toFile(path.join(dir, file));
-    info[ref] = { file, w: width, h: height, cutout };
+    info[ref] = cutout ? { file, w: width, h: height, cutout, trimmed: true } : { file, w: width, h: height, cutout };
   }
   // Images that left every section go away.
   const keep = new Set([...refs.map((r) => info[r].file), "index.json"]);
@@ -172,7 +177,10 @@ if (config.assetsPage) {
         h: info[ref].h,
         cutout: info[ref].cutout,
         name,
-        tags: name.toLowerCase().match(/\b(hero|wide|tall)\b/g) ?? [],
+        tags: name.toLowerCase().match(/\b(hero|wide|tall|still|many)\b/g) ?? [],
+        // Real-world size of a cut-out, from its name ("Fruit · cherries · 7cm"):
+        // the longest side, in centimeters. Falling things are drawn to this scale.
+        ...(name.match(/(\d+(?:\.\d+)?)\s*cm\b/i) ? { cm: Number(name.match(/(\d+(?:\.\d+)?)\s*cm\b/i)[1]) } : {}),
       })),
     ]),
   );

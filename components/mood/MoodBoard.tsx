@@ -116,7 +116,7 @@ export function MoodBoard({
             speed={thing.speed}
             rotate={thing.rotate}
             className="absolute"
-            style={{ left: `${thing.left}%`, top: `${thing.top}%`, width: `max(${thing.width}%, 3.5rem)` }}
+            style={{ left: `${thing.left}%`, top: `${thing.top}%`, width: thing.size ?? `max(${thing.width}%, 3.5rem)` }}
           >
             {thing.src ? (
               // eslint-disable-next-line @next/next/no-img-element -- a transparent cut-out from the Figma Assets page

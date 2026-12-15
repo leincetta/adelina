@@ -2,7 +2,7 @@ import type { LoreKind } from "@/components/lore/LoreObject";
 import { STORY_LORE } from "@/lib/lore";
 import { storyWhen } from "@/lib/story-theme";
 import type { Story } from "@/lib/types";
-import { ratioOf, type Asset, type Picker } from "@/lib/figma-photos";
+import { cutoutWidth, Deck, ratioOf, type Asset, type Picker } from "@/lib/figma-photos";
 
 /**
  * Mood boards: the layouts every page is built from. A board is a 12-column
@@ -62,6 +62,8 @@ export interface Thing {
   rotate?: number;
   /** A transparent cut-out from Figma, drawn instead of the `kind` shape. */
   src?: string;
+  /** CSS width when the cut-out has a real size, so everything falls to the same scale. */
+  size?: string;
 }
 
 export interface Board {
@@ -235,6 +237,14 @@ export function photoStrip(labels: string[], objects: LoreKind[], flip = false):
  * on that photo's own shape. Once a topic has photos, spots left without one
  * are dropped instead of showing gray. Cut-outs replace the drawn objects.
  */
+/** Offsets for the pieces of a falling handful, so they spread and tumble apart. */
+const HANDFUL = [
+  { dx: 0, dy: 0, spin: 1, speed: 1, rotate: 0 },
+  { dx: 4, dy: 3, spin: -1.3, speed: 0.7, rotate: 40 },
+  { dx: -3, dy: 6, spin: 0.8, speed: 1.4, rotate: -25 },
+  { dx: 6, dy: 9, spin: -0.6, speed: 1.1, rotate: 70 },
+];
+
 const CUTOUT_NAMES: Partial<Record<LoreKind, RegExp>> = {
   lemon: /\blemon\b(?!\s*slice)/i,
   "lemon-slice": /lemon slice/i,
@@ -243,12 +253,15 @@ const CUTOUT_NAMES: Partial<Record<LoreKind, RegExp>> = {
   cherry: /cherr/i,
 };
 
-function matchCutout(kind: LoreKind, cutouts: Asset[]): Asset | undefined {
+/** Whether a cut-out is the fruit a story's lore asks for, by its Figma name. */
+function isKind(kind: LoreKind) {
   const name = CUTOUT_NAMES[kind];
-  return name ? cutouts.find((a) => name.test(a.name.normalize("NFD").replace(/[\u0300-\u036f]/g, ""))) : undefined;
+  return name ? (a: Asset) => name.test(a.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "")) : undefined;
 }
 
-export function fillBoard(board: Board, pick: Picker, cutouts: Asset[] = [], main?: Asset): Board {
+export function fillBoard(board: Board, pick: Picker, cutouts: Asset[] | Deck = [], main?: Asset): Board {
+  // Share one deck across a page's boards so the fruit doesn't repeat from board to board.
+  const deck = cutouts instanceof Deck ? cutouts : new Deck(cutouts);
   let first = true;
   const tiles = board.tiles.flatMap((tile): Tile[] => {
     if (tile.type === "text") return [tile];
@@ -259,9 +272,31 @@ export function fillBoard(board: Board, pick: Picker, cutouts: Asset[] = [], mai
     return pick.active ? [] : [tile];
   });
   // Each falling object becomes a cut-out: the one whose Figma name matches the
-  // story's fruit if there is one (Sala's maracuyá falls as maracuyá), otherwise the next one.
-  const things = cutouts.length
-    ? board.things.map((t, i) => ({ ...t, src: (matchCutout(t.kind, cutouts) ?? cutouts[i % cutouts.length]).src }))
+  // story's fruit if there is one (Sala's maracuyá falls as maracuyá), otherwise the next one
+  // in the deck, so no fruit shows up twice before every other has had a turn.
+  const things = deck.size
+    ? board.things.flatMap((t): Thing[] => {
+        const card = deck.deal(isKind(t.kind))!;
+        const cut = card[0];
+        // Tagged "still" in Figma (powder, a cup): floats upright instead of tumbling.
+        if (cut.tags.includes("still")) return [{ ...t, src: cut.src, size: cutoutWidth(cut), effect: "drift", spin: 0, rotate: 0 }];
+        // Tagged "many" (a pistachio): a loose handful, each with its own spin and speed.
+        if (cut.tags.includes("many")) {
+          const group = card;
+          return HANDFUL.map((h, k) => ({
+            ...t,
+            left: Math.min(t.left + h.dx, 96),
+            top: Math.min(t.top + h.dy, 96),
+            width: t.width * 0.45,
+            spin: (t.spin ?? 200) * h.spin,
+            speed: (t.speed ?? 1) * h.speed,
+            rotate: (t.rotate ?? 0) + h.rotate,
+            src: group[k % group.length].src,
+            size: cutoutWidth(group[k % group.length]),
+          }));
+        }
+        return [{ ...t, src: cut.src, size: cutoutWidth(cut) }];
+      })
     : board.things;
   return { ...board, tiles, things };
 }

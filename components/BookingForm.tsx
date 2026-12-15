@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { bookingSchema, type BookingFieldErrors } from "@/lib/booking-schema";
 import { MediaFrame } from "@/components/MediaFrame";
-import { SignupForm } from "@/components/SignupForm";
+import { siteConfig } from "@/lib/site-config";
 import { toneForFlavor } from "@/lib/flavor-tone";
 import type { Flavor } from "@/lib/types";
 
@@ -91,9 +91,16 @@ export function BookingForm({ flavors, initialFlavors = [] }: BookingFormProps) 
 
         <div className="mt-10 pt-10 border-t border-content/10 max-w-sm mx-auto">
           <p className="text-small text-content-dim">
-            Want to hear about the next one?
+            In the meantime, see what we’ve been making.
           </p>
-          <SignupForm className="mt-4" />
+          <a
+            href={siteConfig.instagram}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="mt-4 inline-block text-small uppercase tracking-[0.02em] underline underline-offset-4 hover:text-content"
+          >
+            Follow {siteConfig.instagramHandle} &#8599;
+          </a>
         </div>
       </div>
     );
