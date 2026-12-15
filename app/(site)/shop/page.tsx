@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { pageMetadata } from "@/lib/seo";
-import { getActivePintDrops } from "@/lib/shop";
+import { findFlavorForDrop, getActivePintDrops } from "@/lib/shop";
 import { getAllFlavors } from "@/lib/sanity/queries";
 import { Reveal } from "@/components/Reveal";
 import { PintDropCard } from "@/components/PintDropCard";
@@ -48,7 +48,7 @@ export default async function ShopPage() {
     pintsLeft === 0 ? "The freezer is empty." : pintsLeft === 1 ? "Last pint." : `${pintsLeft} pints left.`;
 
   return (
-    <CartProvider>
+    <CartProvider drops={drops}>
       <div className="overflow-x-clip pb-16">
         <section className="relative z-40 grid gap-10 px-5 pt-28 sm:px-8 md:min-h-svh md:grid-cols-12 md:items-center md:gap-6 md:pt-32 md:pb-12">
           <div className="md:col-span-5">
@@ -57,12 +57,12 @@ export default async function ShopPage() {
             {pintsLeft > 0 ? (
               <>
                 <p className="mt-6 max-w-[32ch] text-body">
-                  This batch, while it lasts. Add your pints, pick a pickup window, pay. That&apos;s it.
+                  This batch, while it lasts. Batches are tiny, so there are no set pickup times: after you check out, Leandro reaches out personally to get your pints to you.
                 </p>
                 <ol className="mt-8 hidden space-y-2 text-small md:block uppercase tracking-[0.02em] text-content-dim">
                   <li>1 · Add to cart</li>
-                  <li>2 · Pick a pickup window in Brooklyn</li>
-                  <li>3 · Pay and pick up</li>
+                  <li>2 · Pay</li>
+                  <li>3 · Leandro writes to arrange your pints</li>
                 </ol>
               </>
             ) : (
@@ -86,7 +86,7 @@ export default async function ShopPage() {
             // Not a perfect row: every other pint steps down, and each photo leans its own way.
             <div id="pints" className="relative z-10 grid grid-cols-1 gap-x-8 gap-y-12 sm:grid-cols-2 md:col-span-7">
               {drops.map((drop, i) => {
-                const flavor = flavors.find((f) => f.name === drop.flavorName);
+                const flavor = findFlavorForDrop(flavors, drop.flavorName);
                 return (
                   <Reveal key={drop.notionPageId} delay={i * 80} className={i % 2 === 1 ? "sm:mt-20" : ""}>
                     <PintDropCard

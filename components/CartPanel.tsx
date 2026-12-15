@@ -1,37 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { MediaFrame } from "./MediaFrame";
 import { useCart } from "./CartContext";
 import { gelatoColor } from "@/lib/flavor-tone";
 import { ecommerce, track } from "@/lib/analytics";
 
-function intersectWindows(windowLists: string[][]): string[] {
-  if (windowLists.length === 0) return [];
-  return windowLists.reduce((common, list) => common.filter((w) => list.includes(w)));
-}
-
 export function CartPanel() {
   const { items, updateQuantity, removeItem, totalCount, subtotal } = useCart();
   const [open, setOpen] = useState(false);
-  const [pickupWindow, setPickupWindow] = useState("");
   const [status, setStatus] = useState<"idle" | "submitting" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
 
-  const commonPickupWindows = intersectWindows(items.map((item) => item.pickupWindows));
-
-  // Keep the selected window valid as the cart itself changes (e.g. adding a
-  // flavor whose windows don't overlap with what's already in the cart).
-  useEffect(() => {
-    if (!commonPickupWindows.includes(pickupWindow)) {
-      setPickupWindow(commonPickupWindows[0] ?? "");
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items.length, commonPickupWindows.join("|")]);
-
   if (totalCount === 0 && !open) return null;
-
-  const canCheckout = items.length > 0 && commonPickupWindows.length > 0 && Boolean(pickupWindow);
 
   async function handleCheckout() {
     setError(null);
@@ -43,7 +24,6 @@ export function CartPanel() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           items: items.map((item) => ({ pintDropId: item.pintDropId, quantity: item.quantity })),
-          pickupWindow,
         }),
       });
 
@@ -131,6 +111,7 @@ export function CartPanel() {
                             min={1}
                             max={item.quantityAvailable}
                             value={item.quantity}
+                            aria-label={`Quantity of ${item.flavorName}`}
                             onChange={(e) =>
                               updateQuantity(item.pintDropId, Number(e.target.value) || 1)
                             }
@@ -149,42 +130,15 @@ export function CartPanel() {
                   ))}
                 </div>
 
-                <div className="mt-8 pt-6 border-t border-content/10">
-                  {commonPickupWindows.length > 0 ? (
-                    <fieldset>
-                      <legend className="text-small uppercase tracking-[0.02em] text-content-dim">
-                        Pickup window
-                      </legend>
-                      <div className="mt-2 space-y-2">
-                        {commonPickupWindows.map((window) => (
-                          <label
-                            key={window}
-                            className="flex items-center gap-2 text-small cursor-pointer"
-                          >
-                            <input
-                              type="radio"
-                              name="cart-window"
-                              checked={pickupWindow === window}
-                              onChange={() => setPickupWindow(window)}
-                              className="accent-cherry"
-                            />
-                            {window}
-                          </label>
-                        ))}
-                      </div>
-                    </fieldset>
-                  ) : (
-                    <p className="text-small uppercase text-cherry">
-                      These flavors don&apos;t share a pickup window — remove one to
-                      continue, or check out separately.
-                    </p>
-                  )}
-                </div>
-
-                <div className="mt-6 pt-6 border-t border-content/10 flex justify-between text-small text-content">
+                <div className="mt-8 pt-6 border-t border-content/10 flex justify-between text-small text-content">
                   <span>Total</span>
                   <span>${subtotal.toFixed(2)}</span>
                 </div>
+
+                <p className="mt-4 text-small text-content-dim leading-relaxed">
+                  No set pickup times. After checkout, Leandro reaches out personally to
+                  arrange getting your pints to you.
+                </p>
 
                 {error && (
                   <p className="mt-4 text-small uppercase text-cherry" role="alert">
@@ -195,7 +149,7 @@ export function CartPanel() {
                 <button
                   type="button"
                   onClick={handleCheckout}
-                  disabled={!canCheckout || status === "submitting"}
+                  disabled={status === "submitting"}
                   className="mt-6 w-full text-small uppercase tracking-[0.02em] bg-content text-surface px-6 py-4 hover:opacity-80 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {status === "submitting" ? "Starting checkout…" : "Checkout"}

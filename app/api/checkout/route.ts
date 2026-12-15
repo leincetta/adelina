@@ -2,7 +2,7 @@ import { siteConfig } from "@/lib/site-config";
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { checkoutSchema } from "@/lib/checkout-schema";
-import { getPintDropById } from "@/lib/shop";
+import { findFlavorForDrop, getPintDropById } from "@/lib/shop";
 import { getAllFlavors } from "@/lib/sanity/queries";
 
 export async function POST(request: Request) {
@@ -32,7 +32,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const { items, pickupWindow } = parsed.data;
+  const { items } = parsed.data;
 
   // Re-fetch every item fresh from Notion — never trust client-supplied
   // price/stock/flavor data for a cart that may be minutes old.
@@ -53,21 +53,10 @@ export async function POST(request: Request) {
 
   const nonNullDrops = drops as NonNullable<(typeof drops)[number]>[];
 
-  const commonWindows = nonNullDrops.reduce<string[]>(
-    (common, drop, i) => (i === 0 ? drop.pickupWindows : common.filter((w) => drop.pickupWindows.includes(w))),
-    []
-  );
-  if (!commonWindows.includes(pickupWindow)) {
-    return NextResponse.json(
-      { error: "Choose a pickup window shared by everything in your cart." },
-      { status: 400 }
-    );
-  }
-
   const flavors = await getAllFlavors();
 
   const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = nonNullDrops.map((drop, i) => {
-    const flavor = flavors.find((f) => f.name === drop.flavorName);
+    const flavor = findFlavorForDrop(flavors, drop.flavorName);
     return {
       price_data: {
         currency: "usd",
@@ -92,6 +81,8 @@ export async function POST(request: Request) {
       line_items: lineItems,
       success_url: `${baseUrl}/shop/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${baseUrl}/shop`,
+      // Required: Leandro calls or texts each customer to arrange the handoff.
+      phone_number_collection: { enabled: true },
       custom_fields: [
         {
           key: "customer_name",
@@ -105,7 +96,6 @@ export async function POST(request: Request) {
         // per item anyway (for the stock decrement), and the success page
         // reads names straight from the Stripe line items instead.
         items: JSON.stringify(items.map((item) => ({ id: item.pintDropId, q: item.quantity }))),
-        pickupWindow,
       },
     });
 

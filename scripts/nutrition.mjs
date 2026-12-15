@@ -10,47 +10,128 @@
 // an ingredient this file doesn't know gets no nutrition, and the sync says
 // which ingredient to add below.
 //
-// Values per 100 g, from USDA FoodData Central or the maker's label, rounded.
-// They are estimates: cooking, water loss and brands move them a little.
+// The values per 100 g come from the Notion "Ingredients" database (columns kcal
+// to Sodium mg, Fat % and Allergens), read once when this file loads. Each
+// pattern below names the Ingredients row it stands for. The numbers written
+// here are the fallback: used when there is no NOTION_API_KEY, when Notion
+// can't be reached, or when a row or one of its cells is empty. Keep them close
+// to Notion: `node scripts/nutrition.mjs --check` lists where they differ.
+//
+// Values are estimates: cooking, water loss and brands move them a little.
 //
 //   node scripts/nutrition.mjs formula.json   prints the result for a formula
+//   node scripts/nutrition.mjs --check        compares the fallback with Notion
 
 /**
  * kcal, fat, sat (saturated fat), carbs, sugars, protein, fiber in g;
- * sodium in mg. contains: milk, egg, soy, peanut, nuts, alcohol.
+ * sodium in mg. contains: milk, egg, soy, peanut, nuts, wheat, sesame, alcohol.
  */
 const I = (kcal, fat, sat, carbs, sugars, protein, fiber, sodium, contains = []) => ({ kcal, fat, sat, carbs, sugars, protein, fiber, sodium, contains });
 
-// Order matters: the first pattern that matches a name wins.
+// [pattern, Ingredients row, fallback values]. Order matters: the first
+// pattern that matches a name wins.
 export const INGREDIENTS = [
-  [/lactose[- ]free.*milk/, I(61, 3.3, 1.9, 4.8, 4.8, 3.2, 0, 43, ["milk"])],
-  [/heavy (cream|whip)|cream 3\d%|^cream$|whipping cream/, I(340, 36, 23, 2.8, 2.9, 2.8, 0, 27, ["milk"])],
-  [/skim milk|milk powder|\bsmp\b/, I(362, 0.8, 0.5, 52, 52, 36, 0, 535, ["milk"])],
-  [/whole milk|^milk$/, I(61, 3.3, 1.9, 4.8, 4.8, 3.2, 0, 43, ["milk"])],
-  [/mascarpone/, I(429, 44, 29, 3.6, 3.6, 4.6, 0, 15, ["milk"])],
-  [/egg yolk|yolks/, I(322, 26.5, 9.6, 3.6, 0.6, 15.9, 0, 48, ["egg"])],
-  [/sucrose|^sugar$|cane sugar/, I(387, 0, 0, 100, 100, 0, 0, 1)],
-  [/dextrose|glucose/, I(375, 0, 0, 92, 92, 0, 0, 1)],
-  [/lecithin/, I(700, 80, 15, 0, 0, 0, 0, 0)],
-  [/perfect (gelato|sorbet)|stabili[sz]er/, I(200, 0, 0, 80, 0, 0, 80, 0)],
-  [/salt/, I(0, 0, 0, 0, 0, 0, 0, 38758)],
-  [/marsala|port\b|wine/, I(160, 0, 0, 14, 8, 0.1, 0, 9, ["alcohol"])],
-  [/rum|brandy|cognac/, I(231, 0, 0, 0, 0, 0, 0, 1, ["alcohol"])],
-  [/vanilla/, I(288, 0.1, 0, 12.6, 12.6, 0.1, 0, 9)],
-  [/(bittersweet|dark|semisweet) chocolate|chocolate chips/, I(520, 33, 20, 57, 43, 6, 7, 10, ["milk", "soy"])],
-  [/cocoa/, I(228, 13.7, 8, 58, 1.8, 19.6, 37, 21)],
-  [/espresso|coffee/, I(240, 0.5, 0.2, 41, 0, 12, 0, 72)],
-  [/roasted banana/, I(115, 0.4, 0.15, 29.6, 15.9, 1.4, 3.4, 1)],
-  [/banana/, I(89, 0.3, 0.1, 22.8, 12.2, 1.1, 2.6, 1)],
-  [/blackberr/, I(43, 0.5, 0, 9.6, 4.9, 1.4, 2.5, 1)],
-  [/passion fruit (pulp|pur)|maracuy/, I(60, 0.4, 0, 14, 9, 1, 1.5, 10)],
-  [/lemon juice|lime juice/, I(22, 0.2, 0, 6.9, 2.5, 0.4, 0.3, 1)],
-  [/^water$/, I(0, 0, 0, 0, 0, 0, 0, 0)],
+  [/califia/, null, I(300, 30, 25, 7, 0, 1, 0, 33)], // plant-based heavy whip (label estimate), no Ingredients row
+  [/lactose[- ]free.*milk/, "Whole milk", I(63, 3.5, 2, 4.8, 4.8, 3.2, 0, 43, ["milk"])],
+  [/heavy (cream|whip)|cream 3\d%|^cream$|whipping cream/, "Heavy cream", I(340, 36, 23, 2.8, 2.9, 2.8, 0, 27, ["milk"])],
+  [/skim milk|milk powder|\bsmp\b/, "Skim milk powder", I(362, 1, 0.5, 52, 52, 36.2, 0, 535, ["milk"])],
+  [/dulce de leche/, "Dulce de leche", I(320, 7.5, 4.5, 55, 50, 7, 0, 120, ["milk"])],
+  [/whole milk|^milk$/, "Whole milk", I(63, 3.5, 2, 4.8, 4.8, 3.2, 0, 43, ["milk"])],
+  [/mascarpone/, "Mascarpone", I(429, 44, 29, 3.6, 3.6, 4.6, 0, 15, ["milk"])],
+  [/egg yolk|yolks/, "Egg yolks (pasteurized)", I(322, 26.5, 9.6, 3.6, 0.6, 15.9, 0, 48, ["egg"])],
+  [/brown sugar/, "Brown sugar", I(380, 0, 0, 98, 97, 0.1, 0, 28)],
+  [/sucrose|^sugar$|cane sugar/, "Sucrose", I(387, 0, 0, 100, 100, 0, 0, 1)],
+  [/dextrose/, "Dextrose (Modernist Pantry)", I(366, 0, 0, 91.5, 91.5, 0, 0, 0)],
+  [/glucose/, "Glucose powder (Modernist Pantry, = dextrose)", I(366, 0, 0, 91.5, 91.5, 0, 0, 0)],
+  [/lecithin/, "Sunflower lecithin powder", I(700, 80, 15, 0, 0, 0, 0, 0)],
+  [/perfect sorbet/, "Perfect Sorbet", I(200, 0, 0, 80, 0, 0, 80, 0)],
+  [/perfect gelato|stabili[sz]er/, "Perfect Gelato", I(200, 0, 0, 80, 0, 0, 80, 0)],
+  [/salt/, "Salt (fine sea salt)", I(0, 0, 0, 0, 0, 0, 0, 38758)],
+  [/\bport\b/, "Tawny port", I(160, 0, 0, 12, 9.5, 0.1, 0, 9, ["alcohol"])],
+  [/marsala|wine/, "Marsala wine", I(160, 0, 0, 13.7, 7.8, 0.2, 0, 9, ["alcohol"])],
+  [/\brum\b|brandy|cognac/, "Dark rum (40% ABV)", I(231, 0, 0, 0, 0, 0, 0, 1, ["alcohol"])],
+  [/vanilla/, "Vanilla extract", I(288, 0, 0, 12.7, 12.7, 0.1, 0, 9, ["alcohol"])],
+  [/(bittersweet|dark|semisweet) chocolate|chocolate chips/, "Bittersweet chocolate chips 60% (Ghirardelli)", I(533, 33, 20, 60, 40, 6.7, 6.7, 0, ["soy"])],
+  [/cocoa/, "Cocoa powder 100% (Ghirardelli)", I(228, 13.7, 8.1, 57.9, 1.8, 19.6, 37, 21)],
+  [/espresso|coffee/, "Espresso powder (instant)", I(241, 0.5, 0.2, 41, 0, 12.2, 0, 37)],
+  [/roasted banana|banana,? roasted/, "Banana, roasted", I(119, 0.4, 0.15, 30.4, 16.3, 1.5, 3.5, 1)],
+  [/banana/, "Banana, fresh ripe", I(89, 0.3, 0.1, 22.8, 12.2, 1.1, 2.6, 1)],
+  [/blackberr/, "Blackberry purée (strained)", I(43, 0.4, 0, 9.6, 4.9, 1.4, 2.5, 1)],
+  [/passion fruit concentrate|maracuy.*concentrad/, "Passion fruit concentrate (unsweetened, ~50 °Brix)", I(200, 1.3, 0, 45, 33.3, 2.7, 5, 20)],
+  [/passion fruit (pulp|pur)|maracuy/, "Passion fruit pulp (unsweetened)", I(60, 0.4, 0, 13.5, 10, 0.8, 1.5, 6)],
+  [/lemon juice|lime juice/, "Lemon juice (fresh)", I(22, 0.2, 0, 6.9, 2.5, 0.35, 0.3, 1)],
+  [/pistachio/, "Pistachio paste (100%, unsweetened)", I(572, 46, 5.6, 28, 7.7, 21, 10.3, 6, ["nuts"])],
+  [/peanut/, "Peanut butter (smooth, unsweetened)", I(600, 51, 7, 21, 4, 24, 8, 17, ["peanut"])],
+  [/\bfigs?\b/, "Figs, fresh", I(74, 0.3, 0.06, 19.2, 16.3, 0.75, 2.9, 1)],
+  [/^water$/, "Water", I(0, 0, 0, 0, 0, 0, 0, 0)],
 ];
+
+// --- Notion Ingredients -----------------------------------------------------
+
+const INGREDIENTS_DB = process.env.NOTION_INGREDIENTS_DATA_SOURCE_ID ?? "43125e57-2512-81d9-92d2-000b63d33338";
+/** Notion column for each value. Fat comes from the formulation column Fat %. */
+const COLUMNS = { kcal: "kcal", fat: "Fat %", sat: "Sat fat g", carbs: "Carbs g", sugars: "Sugars g", protein: "Protein g", fiber: "Fiber g", sodium: "Sodium mg" };
+/** Notion Allergens option → contains. "May contain milk" is a warning, not an ingredient. */
+const ALLERGENS = { Milk: "milk", Egg: "egg", Soy: "soy", Peanut: "peanut", "Tree nuts": "nuts", Wheat: "wheat", Sesame: "sesame", Alcohol: "alcohol" };
+
+/** Every Ingredients row by name (lowercase): its values, with null for empty cells. */
+async function notionIngredients(key) {
+  const rows = new Map();
+  let cursor;
+  do {
+    const res = await fetch(`https://api.notion.com/v1/data_sources/${INGREDIENTS_DB}/query`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Notion-Version": "2025-09-03", "Content-Type": "application/json" },
+      body: JSON.stringify(cursor ? { start_cursor: cursor } : {}),
+    });
+    if (!res.ok) throw new Error(`Notion ${res.status}${res.status === 404 ? ": share the Ingredients database with the site's connection (••• → Connections)" : ""}`);
+    const page = await res.json();
+    for (const r of page.results) {
+      const p = r.properties;
+      const name = (p.Name?.title ?? []).map((t) => t.plain_text).join("").trim();
+      if (!name) continue;
+      const values = Object.fromEntries(Object.entries(COLUMNS).map(([k, col]) => [k, p[col]?.number ?? null]));
+      values.contains = p.Allergens?.multi_select ? p.Allergens.multi_select.map((o) => ALLERGENS[o.name]).filter(Boolean) : null;
+      rows.set(name.toLowerCase(), values);
+    }
+    cursor = page.has_more ? page.next_cursor : undefined;
+  } while (cursor);
+  return rows;
+}
+
+/** Where the values came from: "notion", or "fallback" with the reason. */
+export let SOURCE = "fallback: no NOTION_API_KEY";
+/** Fallback values, kept to compare with Notion (--check). */
+const FALLBACK = new Map(INGREDIENTS.map(([re, , v]) => [re, v]));
+
+if (process.env.NOTION_API_KEY) {
+  try {
+    const rows = await notionIngredients(process.env.NOTION_API_KEY);
+    const missing = [];
+    for (const entry of INGREDIENTS) {
+      const [, row, fallback] = entry;
+      if (!row) continue;
+      const n = rows.get(row.toLowerCase());
+      if (!n) {
+        missing.push(row);
+        continue;
+      }
+      const merged = { ...fallback };
+      for (const k of Object.keys(COLUMNS)) if (n[k] !== null) merged[k] = n[k];
+      if (n.contains) merged.contains = n.contains;
+      entry[2] = merged;
+    }
+    SOURCE = "notion";
+    if (missing.length) console.warn(`nutrition: not in Notion Ingredients, using the values in scripts/nutrition.mjs: ${missing.join(", ")}`);
+  } catch (error) {
+    SOURCE = `fallback: ${error.message}`;
+    console.warn(`nutrition: couldn't read Notion Ingredients (${error.message}); using the values in scripts/nutrition.mjs`);
+  }
+}
 
 export function ingredientFor(name) {
   const n = name.toLowerCase().replace(/\(.*?\)/g, "").replace(/\s+/g, " ").trim();
-  return INGREDIENTS.find(([re]) => re.test(n))?.[1];
+  return INGREDIENTS.find(([re]) => re.test(n))?.[2];
 }
 
 const KEYS = ["kcal", "fat", "sat", "carbs", "sugars", "protein", "fiber", "sodium"];
@@ -113,7 +194,21 @@ export function formulaInTable(rows) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const { readFile } = await import("node:fs/promises");
-  const text = await readFile(process.argv[2], "utf8");
-  console.log(JSON.stringify(nutritionOf(formulaInText(text) ?? []), null, 2));
+  if (process.argv[2] === "--check") {
+    console.log(`values from: ${SOURCE}`);
+    let same = true;
+    for (const [re, row, v] of INGREDIENTS) {
+      const f = FALLBACK.get(re);
+      const diff = [...Object.keys(COLUMNS).filter((k) => f[k] !== v[k]).map((k) => `${k} ${f[k]} → ${v[k]}`), ...(String(f.contains) !== String(v.contains) ? [`contains [${f.contains}] → [${v.contains}]`] : [])];
+      if (diff.length) {
+        same = false;
+        console.log(`${row ?? re}: ${diff.join(", ")}`);
+      }
+    }
+    if (same) console.log("fallback values match Notion");
+  } else {
+    const { readFile } = await import("node:fs/promises");
+    const text = await readFile(process.argv[2], "utf8");
+    console.log(JSON.stringify(nutritionOf(formulaInText(text) ?? []), null, 2));
+  }
 }
