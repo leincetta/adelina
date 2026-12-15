@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { getActivePintDrops } from "@/lib/shop";
 import { getAllFlavors } from "@/lib/sanity/queries";
 import { Reveal } from "@/components/Reveal";
@@ -10,10 +11,12 @@ import { Rain } from "@/components/mood/Rain";
 import { cutoutsForStory, cutoutsOf, cutoutWidth, Deck, fruitOf, photosOf } from "@/lib/figma-photos";
 import { siteConfig } from "@/lib/site-config";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Shop",
   description: "Pints from the latest Adelina batch — available while they last.",
-};
+  path: "/shop",
+  imageAlt: "Adelina pints, from the latest batch",
+});
 
 // Live inventory lives in Notion and can change any time a pint sells — never cache this page.
 export const dynamic = "force-dynamic";

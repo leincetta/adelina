@@ -1,9 +1,18 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { pageMetadata } from "@/lib/seo";
+import { siteConfig } from "@/lib/site-config";
 import type { ReactNode } from "react";
 import { Rain } from "@/components/mood/Rain";
 import { GalleryScene, WordsScene } from "@/components/mood/Scenes";
 import { getAllFlavors, getSiteSettings } from "@/lib/sanity/queries";
 import { allTopics, cutoutsOf, dealPageMedia, Deck, flavorMedia, photosOf } from "@/lib/figma-photos";
+
+export const metadata: Metadata = pageMetadata({
+  description: siteConfig.description,
+  path: "/",
+  imageAlt: `${siteConfig.name}: small-batch gelato, made in Brooklyn`,
+});
 
 /** The rain mixes everything in the Figma Assets page: the "vibe" section first, then every story. */
 const TOPICS = ["vibe", ...allTopics().filter((t) => t !== "vibe" && t !== "pints")];

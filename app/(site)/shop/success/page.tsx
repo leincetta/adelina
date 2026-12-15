@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Stripe from "stripe";
 import { Reveal } from "@/components/Reveal";
+import { TrackPurchase } from "@/components/TrackPurchase";
 import { getShopSettings } from "@/lib/sanity/queries";
 
-export const metadata: Metadata = { title: "Order confirmed" };
+// A receipt, not a page to find: kept out of search.
+export const metadata: Metadata = { title: "Order confirmed", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 export default async function ShopSuccessPage({
@@ -43,6 +45,15 @@ export default async function ShopSuccessPage({
   return (
     <div className="pt-32 pb-16 px-5 sm:px-8">
       <div className="mx-auto max-w-md text-center">
+        <TrackPurchase
+          transactionId={session.id}
+          items={pintItems.map((item) => ({
+            item_id: typeof item.price?.product === "string" ? item.price.product : item.id,
+            item_name: item.description ?? "Pint",
+            price: (item.price?.unit_amount ?? 0) / 100,
+            quantity: item.quantity ?? 1,
+          }))}
+        />
         <Reveal>
           <p className="text-small uppercase tracking-[0.02em] text-content-dim">Order confirmed</p>
           <h1 className="mt-4 text-display leading-tight text-balance">

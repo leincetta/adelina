@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { siteConfig } from "@/lib/site-config";
+import { absoluteUrl, breadcrumbJsonLd, cardUrl, jsonLd, ORGANIZATION_ID, pageMetadata } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import { Rain } from "@/components/mood/Rain";
 import { StackScene } from "@/components/mood/Scenes";
@@ -23,15 +24,14 @@ export async function generateMetadata({ params }: StoryPageProps): Promise<Meta
   const story = await getStoryBySlug(slug);
   if (!story) return {};
 
-  return {
+  return pageMetadata({
     title: story.title,
     description: story.dek,
-    openGraph: {
-      title: `${story.title} — Adelina`,
-      description: story.dek,
-      images: story.heroImageUrl ? [{ url: story.heroImageUrl }] : undefined,
-    },
-  };
+    path: `/stories/${story.slug}`,
+    type: "article",
+    publishedTime: story.date,
+    imageAlt: `${story.title}: a story from Adelina`,
+  });
 }
 
 /** The first paragraph of a chapter: the page shows a line of context, the photos do the rest. */
@@ -85,8 +85,35 @@ export default async function StoryPage({ params }: StoryPageProps) {
 
   const flavorPhotos = story.flavors.map(() => pick.take("1/1")?.src);
 
+  const path = `/stories/${story.slug}`;
+  const structured = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Article",
+        headline: story.title,
+        description: story.dek,
+        datePublished: story.date,
+        image: absoluteUrl(cardUrl(path)),
+        url: absoluteUrl(path),
+        mainEntityOfPage: absoluteUrl(path),
+        inLanguage: "en-US",
+        author: { "@type": "Person", name: siteConfig.chef },
+        publisher: { "@id": ORGANIZATION_ID },
+        ...(story.place ? { contentLocation: { "@type": "Place", name: story.place } } : {}),
+        about: story.flavors.map((l) => ({ "@type": "MenuItem", name: l.flavor.name, url: absoluteUrl(`/flavors/${l.flavor.slug}`) })),
+      },
+      breadcrumbJsonLd([
+        { name: "Home", path: "/" },
+        { name: "Stories", path: "/stories" },
+        { name: story.title, path },
+      ]),
+    ],
+  };
+
   return (
     <article className="story overflow-x-clip pb-16" style={storyThemeStyle(story.theme)} data-header-tone="dark">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(structured) }} />
       {/* Like the home: a rain of this story's photos and fruit, with its lines holding still as it falls past. */}
       <Rain {...rain} photos={media("opening")} seed={seed} rows={3}>
         <p className="text-small uppercase tracking-[0.02em] s-muted">{[storyWhen(story), story.place].filter(Boolean).join(" · ")}</p>

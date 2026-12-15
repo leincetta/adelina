@@ -7,6 +7,7 @@ import { Reveal } from "@/components/Reveal";
 import { Rain } from "@/components/mood/Rain";
 import { type FlavorNutrition, cutoutsForStory, Deck, flavorMedia, flavorNutrition, flavorStory } from "@/lib/figma-photos";
 import { toneForFlavor } from "@/lib/flavor-tone";
+import { absoluteUrl, breadcrumbJsonLd, cardUrl, jsonLd, pageMetadata } from "@/lib/seo";
 import {
   getAllFlavors,
   getAllFlavorSlugs,
@@ -31,15 +32,12 @@ export async function generateMetadata({
   const flavor = await getFlavorBySlug(slug);
   if (!flavor) return {};
 
-  return {
+  return pageMetadata({
     title: flavor.name,
     description: flavor.shortDescription,
-    openGraph: {
-      title: `${flavor.name} — Adelina`,
-      description: flavor.shortDescription,
-      images: flavor.heroImageUrl ? [{ url: flavor.heroImageUrl }] : undefined,
-    },
-  };
+    path: `/flavors/${flavor.slug}`,
+    imageAlt: `${flavor.name}, by Adelina`,
+  });
 }
 
 export default async function FlavorDetailPage({ params }: FlavorPageProps) {
@@ -59,8 +57,44 @@ export default async function FlavorDetailPage({ params }: FlavorPageProps) {
   const story = flavorStory(flavor.slug);
   const nutrition = flavorNutrition(flavor.slug);
 
+  const path = `/flavors/${flavor.slug}`;
+  const structured = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "MenuItem",
+        name: flavor.name,
+        description: flavor.shortDescription,
+        image: absoluteUrl(cardUrl(path)),
+        url: absoluteUrl(path),
+        ...(nutrition
+          ? {
+              nutrition: {
+                "@type": "NutritionInformation",
+                servingSize: "100 g",
+                calories: `${nutrition.per100.kcal} calories`,
+                fatContent: `${nutrition.per100.fat} g`,
+                saturatedFatContent: `${nutrition.per100.sat} g`,
+                carbohydrateContent: `${nutrition.per100.carbs} g`,
+                sugarContent: `${nutrition.per100.sugars} g`,
+                fiberContent: `${nutrition.per100.fiber} g`,
+                proteinContent: `${nutrition.per100.protein} g`,
+                sodiumContent: `${nutrition.per100.sodium} mg`,
+              },
+            }
+          : {}),
+      },
+      breadcrumbJsonLd([
+        { name: "Home", path: "/" },
+        { name: "Flavors", path: "/flavors" },
+        { name: flavor.name, path },
+      ]),
+    ],
+  };
+
   return (
     <div className="pt-24">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(structured) }} />
       <section className="relative grid lg:grid-cols-2 min-h-[70vh]">
         <MediaFrame
           src={lead?.src ?? flavor.heroImageUrl}

@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState } from "react";
 import type { CartItem, PintDrop } from "@/lib/types";
+import { ecommerce, track } from "@/lib/analytics";
 
 const STORAGE_KEY = "adelina-pint-cart";
 
@@ -43,6 +44,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [items, hydrated]);
 
   function addItem(drop: PintDrop, heroImageUrl: string | undefined, quantity: number) {
+    track("add_to_cart", ecommerce([{ item_id: drop.notionPageId, item_name: drop.flavorName, price: drop.price, quantity }]));
     setItems((prev) => {
       const cap = drop.quantityAvailable;
       const existing = prev.find((item) => item.pintDropId === drop.notionPageId);

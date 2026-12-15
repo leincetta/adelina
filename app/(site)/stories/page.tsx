@@ -1,14 +1,17 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { StoryScatter } from "@/components/mood/StoryScatter";
 import { cutoutsForStory, cutoutWidth, Picker, photosOf } from "@/lib/figma-photos";
 import { storyFruitText, storyWhen } from "@/lib/story-theme";
 import { getAllStories } from "@/lib/sanity/queries";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Stories",
   description:
     "People, gatherings and the gelato made for them. Every Adelina batch starts with a story.",
-};
+  path: "/stories",
+  imageAlt: "Stories from Adelina: people, gatherings and the gelato made for them",
+});
 
 /**
  * The stories, newest first, as prints scattered on a table: just the photo,
