@@ -10,9 +10,9 @@ export const siteConfig = {
   instagram: "https://www.instagram.com/adelina.nyc",
   instagramHandle: "@adelina.nyc",
   /**
-   * The pint shop. Off until Stripe's live keys and the order emails are set
-   * on Vercel: then the Shop link, "Get a pint", the pint banner, /shop and
-   * checkout all come back by turning this on.
+   * The pint shop. On since Stripe live keys went on Vercel (Dec 15, 2026).
+   * Turning it off hides the Shop link, "Get a pint", the pint banner, /shop and
+   * checkout.
    */
-  shopOpen: false,
+  shopOpen: true,
 } as const;
