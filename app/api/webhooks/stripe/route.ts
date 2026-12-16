@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { Resend } from "resend";
+import { siteConfig } from "@/lib/site-config";
 import {
   createOrderRecord,
   decrementPintDropStock,
@@ -168,6 +169,7 @@ export async function POST(request: Request) {
       .send({
         from: PINT_CLUB_FROM_EMAIL || "Adelina <onboarding@resend.dev>",
         to: customerEmail,
+        replyTo: siteConfig.replyEmail,
         subject: "Your Adelina pints are confirmed",
         text: [
           `Thank you — your order is in: ${itemsSummary}.`,

@@ -7,6 +7,8 @@ export const siteConfig = {
   chef: "Leandro Incetta",
   city: "Brooklyn, NY",
   email: "hello@adelinanyc.com",
+  /** Where customers' replies to order confirmations and welcome emails go. adelina.nyc has no inbox. */
+  replyEmail: "adelinagelato@gmail.com",
   instagram: "https://www.instagram.com/adelina.nyc",
   instagramHandle: "@adelina.nyc",
   /**

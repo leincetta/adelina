@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { Resend } from "resend";
+import { siteConfig } from "@/lib/site-config";
 import { subscribeSchema } from "@/lib/subscribe-schema";
 import { getSiteSettings } from "@/lib/sanity/queries";
 
@@ -64,6 +65,7 @@ export async function POST(request: Request) {
     await resend.emails.send({
       from: PINT_CLUB_FROM_EMAIL || "Adelina Pint Club <onboarding@resend.dev>",
       to: parsed.data.email,
+      replyTo: siteConfig.replyEmail,
       subject: welcomeEmailSubject,
       text: welcomeEmailBody,
     });
