@@ -14,11 +14,29 @@ const listeners = new Set<() => void>();
 // useSyncExternalStore needs the same array back until the cart changes.
 let cache: CartItem[] | null = null;
 
+/**
+ * A saved item the cart can use: a drop id and a whole number of pints.
+ * Carts saved by an older version of the site, or damaged by hand, can hold
+ * anything; those entries are dropped instead of crashing the page. Price,
+ * name and stock are refreshed from Notion anyway (CartProvider).
+ */
+function isUsableItem(value: unknown): value is CartItem {
+  if (!value || typeof value !== "object") return false;
+  const item = value as Partial<CartItem>;
+  return (
+    typeof item.pintDropId === "string" &&
+    item.pintDropId.length > 0 &&
+    typeof item.quantity === "number" &&
+    Number.isInteger(item.quantity) &&
+    item.quantity > 0
+  );
+}
+
 function read(): CartItem[] {
   if (cache) return cache;
   try {
     const parsed: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
-    cache = Array.isArray(parsed) ? (parsed as CartItem[]) : EMPTY;
+    cache = Array.isArray(parsed) ? parsed.filter(isUsableItem) : EMPTY;
   } catch {
     // Corrupt or inaccessible storage: start with an empty cart.
     cache = EMPTY;
