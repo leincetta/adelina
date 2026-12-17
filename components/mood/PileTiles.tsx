@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Ph } from "@/components/mood/MoodBoard";
 import type { PileItem } from "@/components/mood/Pile";
 import { FloatingCutout } from "@/components/mood/FloatingCutout";
+import { WordChain } from "@/components/mood/WordChain";
 import { isHeavy, ratioOf, type Asset } from "@/lib/figma-photos";
 
 /**
@@ -43,6 +44,39 @@ const CAPS: Record<string, number> = {
   N: 0.71, O: 0.74, P: 0.64, Q: 0.75, R: 0.66, S: 0.65, T: 0.61, U: 0.68, V: 0.66, W: 0.93, X: 0.66, Y: 0.64, Z: 0.6,
 };
 const emWide = (word: string) => [...word.toUpperCase()].reduce((w, c) => w + (CAPS[c] ?? 0.3), 0);
+
+/**
+ * A big word that breaks the home's grid: a row of its own, edge to edge,
+ * the word repeated as a chain (FOOD FOOD FOOD…) sliding sideways as you
+ * scroll, every other one the other way (`WordChain`). Under it, the
+ * chapter's face: its best photo, big, in its own shape, with the few lines
+ * beside it at body size; they swap sides from one word to the next. The
+ * many small photos come after.
+ */
+export function WordBreak({ word, body, i, anchor, heading = false }: { word: string; body: string[]; i: number; anchor?: Asset; heading?: boolean }) {
+  const flip = i % 2 === 1;
+  return (
+    <div>
+      <WordChain word={word} reverse={flip} heading={heading} />
+      <div
+        className={`mt-10 flex flex-col gap-10 px-6 sm:px-10 md:mt-[4vw] md:items-end md:gap-[5vw] md:px-[5vw] ${flip ? "md:flex-row-reverse" : "md:flex-row"}`}
+      >
+        {anchor && (
+          <div aria-hidden className="w-full shrink-0 md:w-[38vw]">
+            <Ph ratio={ratioOf(anchor)} label={anchor.caption ?? ""} src={anchor.src} video={anchor.video} focus={anchor.focus} tone={i} />
+          </div>
+        )}
+        <div className="max-w-[34ch]">
+          {body.map((p, k) => (
+            <p key={k} className={`text-body ${k ? "mt-5" : ""}`}>
+              {p}
+            </p>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 /**
  * One of the big words (JOY, MEMORIES…), as wide as its column, so a short

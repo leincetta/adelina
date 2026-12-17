@@ -11,6 +11,7 @@ import { Pile } from "@/components/mood/Pile";
 import { photoTile } from "@/components/mood/PileTiles";
 import { flavorCutout, flavorMedia, photosOf } from "@/lib/figma-photos";
 import { siteConfig } from "@/lib/site-config";
+import { WordChain } from "@/components/mood/WordChain";
 
 export const metadata: Metadata = pageMetadata({
   title: "Shop",
@@ -44,10 +45,12 @@ export default async function ShopPage() {
 
   return (
     <CartProvider drops={drops}>
-      <div className="overflow-x-clip pb-16">
-        <section className="relative z-40 grid gap-10 px-5 pt-28 sm:px-8 md:min-h-svh md:grid-cols-12 md:items-center md:gap-6 md:pt-32 md:pb-12">
+      <div className="overflow-x-clip pt-36 pb-16 md:pt-44">
+        {/* The title as a chain, sliding as you scroll, like the home's words. */}
+        <WordChain word="Shop" as="h1" />
+        <section className="relative z-40 grid gap-10 px-5 pt-[10vw] sm:px-8 md:grid-cols-12 md:items-center md:gap-6 md:pt-[5vw] md:pb-12">
           <div className="md:col-span-5">
-            <h1 className="max-w-[10ch] text-balance text-display leading-[0.86]">{headline}</h1>
+            <h2 className="max-w-[10ch] text-balance text-display leading-[0.86]">{headline}</h2>
             {pintsLeft > 0 ? (
               <>
                 <p className="mt-6 max-w-[32ch] text-body">

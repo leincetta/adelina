@@ -18,10 +18,12 @@
 // media above the first goes anywhere.
 //
 // Flavors: each flavor in "Recipes" with Website ticked is one page holding
-// everything: the recipe, the photos and the story. Only two sections are
-// public: what sits under "## Story" (the flavor's words) and under "## Assets"
-// (its photos and videos), each up to the next heading of the same or a higher
-// level (for a toggle heading, what's inside it). Everything else on the page
+// everything: the recipe, the photos and the story. Only three sections are
+// public: what sits under "## Story" (the flavor's words: where it comes from),
+// "## Making" (how it's made, step by step: each photo or video is one step,
+// its caption, or else the paragraph right after it, is that step's line) and
+// "## Assets" (its other photos and videos), each up to the next heading of the
+// same or a higher level (for a toggle heading, what's inside it). Everything else on the page
 // (the "## Recipe (1 kg)" section above them) stays private, and callouts are
 // notes to self even inside the public sections.
 //
@@ -46,7 +48,7 @@
 //   public/media/flavors/<flavor>/   the same, for each flavor
 //   lib/notion-media.json        each story's media, in page order, with where
 //                                it goes and where its faces are (faces.mjs);
-//                                each flavor's media and story text
+//                                each flavor's media, story text and making steps
 //
 // Notion's own file links expire after an hour, which is why the files are
 // copied rather than linked.
@@ -168,6 +170,7 @@ const HEADINGS = { heading_1: 1, heading_2: 2, heading_3: 3, heading_4: 4 };
  */
 const STORY = "story";
 const ASSETS = "assets";
+const MAKING = "making";
 
 const titleOf = (b) => (HEADINGS[b.type] ? plain(b[b.type].rich_text).trim().toLowerCase() : "");
 
@@ -192,7 +195,7 @@ function sectionAt(top, at) {
  * Everything else is private.
  */
 function publicSections(top) {
-  return [STORY, ASSETS]
+  return [STORY, MAKING, ASSETS]
     .map((name) => top.findIndex((b) => titleOf(b) === name))
     .filter((i) => i >= 0)
     .map((i) => sectionAt(top, i));
@@ -206,26 +209,35 @@ function publicSections(top) {
 async function websiteOf(top) {
   const media = [];
   const text = [];
-  async function walk(blocks, words) {
+  // Making: one step per photo or video, in page order; its line is the caption, or the paragraph after it.
+  const making = [];
+  async function walk(blocks, mode) {
     for (const b of blocks) {
       if (b.type === "callout" || b.type === "child_page" || b.type === "child_database") continue;
       if (TEXT_BLOCKS[b.type]) {
         const t = plain(b[b.type].rich_text);
         // A "Media" heading only says where the photos go; it isn't part of the words.
         const mediaHeading = HEADINGS[b.type] && MEDIA_HEADINGS.includes(t.trim().toLowerCase());
-        if (words && t && !mediaHeading) text.push({ type: TEXT_BLOCKS[b.type], text: t });
+        if (mode === "words" && t && !mediaHeading) text.push({ type: TEXT_BLOCKS[b.type], text: t });
+        if (mode === "steps" && t && !HEADINGS[b.type] && making.length && !making.at(-1).text) making.at(-1).text = t;
       } else if (b.type === "image" || b.type === "video") {
         const m = b[b.type];
         const url = m.type === "file" ? m.file.url : m.external?.url;
-        if (url && (m.type === "file" || /\.(jpe?g|png|webp|gif|heic|mp4|mov|m4v|webm)(\?|$)/i.test(url)))
-          media.push({ id: b.id, kind: b.type === "video" ? "video" : "photo", url, caption: plain(m.caption), edited: b.last_edited_time, place: "any" });
+        if (url && (m.type === "file" || /\.(jpe?g|png|webp|gif|heic|mp4|mov|m4v|webm)(\?|$)/i.test(url))) {
+          const caption = plain(m.caption);
+          media.push({ id: b.id, kind: b.type === "video" ? "video" : "photo", url, caption, edited: b.last_edited_time, place: mode === "steps" ? "making" : "any" });
+          if (mode === "steps") making.push({ block: b.id, text: caption });
+        }
       }
-      if (b.has_children && b.type !== "child_page" && b.type !== "child_database") await walk(await children(b.id), words);
+      if (b.has_children && b.type !== "child_page" && b.type !== "child_database") await walk(await children(b.id), mode);
     }
   }
   for (const section of publicSections(top))
-    await walk(section.inside ? await children(section.heading.id) : section.blocks, section.name !== ASSETS);
-  return { media, text };
+    await walk(
+      section.inside ? await children(section.heading.id) : section.blocks,
+      section.name === MAKING ? "steps" : section.name === ASSETS ? "media" : "words",
+    );
+  return { media, text, making };
 }
 
 /**
@@ -422,10 +434,13 @@ async function main() {
   console.log(`${flavors.length} flavors on the website`);
   for (const flavor of flavors) {
     const top = await children(flavor.id);
-    const { media, text } = await websiteOf(top);
+    const { media, text, making } = await websiteOf(top);
     const dir = path.join(OUT, FLAVOR_DIR, flavor.slug);
     const all = [...(flavor.featured ? [flavor.featured] : []), ...media];
-    manifest.flavors[flavor.slug] = { media: await copy(flavor.slug, dir, `/media/${FLAVOR_DIR}/${flavor.slug}`, all), text };
+    const copied = await copy(flavor.slug, dir, `/media/${FLAVOR_DIR}/${flavor.slug}`, all);
+    // Each making step points at its photo by block; a step whose photo didn't copy is left out.
+    const steps = making.filter((step) => copied.some((m) => m.block === step.block)).map((step) => ({ block: step.block, text: step.text ?? "" }));
+    manifest.flavors[flavor.slug] = { media: copied, text, ...(steps.length ? { making: steps } : {}) };
     const formula = await formulaOf(top);
     const nutrition = formula ? nutritionOf(formula) : null;
     if (!formula) console.warn(`  ${flavor.slug}: no formula on the recipe page, so no nutrition`);

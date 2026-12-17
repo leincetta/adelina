@@ -92,8 +92,10 @@ interface NotionMedia {
   h: number;
   caption?: string;
   /** "opening", a chapter number (0 is the first), or "any". */
-  /** "featured": the page's Featured photo, its cover, always shown first. */
-  place: "featured" | "opening" | "any" | number;
+  /** "featured": the page's Featured photo, its cover, always shown first. "making": a step of how a flavor is made. */
+  place: "featured" | "opening" | "any" | "making" | number;
+  /** The Notion block it came from. */
+  block?: string;
   focus?: number[];
   /** A transparent PNG: it falls with the fruit. Its caption gives its real size ("· 8cm") and "still". */
   cutout?: boolean;
@@ -101,7 +103,7 @@ interface NotionMedia {
 
 const MANIFEST = notionMedia as {
   stories: Record<string, NotionMedia[]>;
-  flavors?: Record<string, { media: NotionMedia[]; text: FlavorText[]; nutrition?: FlavorNutrition }>;
+  flavors?: Record<string, { media: NotionMedia[]; text: FlavorText[]; nutrition?: FlavorNutrition; making?: { block: string; text: string }[] }>;
 };
 const NOTION = Object.fromEntries(
   Object.entries(MANIFEST.stories).map(([slug, list]) => [slug, list.filter((m) => !HIDDEN.has(m.src))]),
@@ -115,7 +117,22 @@ export interface FlavorText {
 
 /** A flavor's photos and videos, from its "Website" sub-page in Notion, in page order. */
 export function flavorMedia(slug: string): Asset[] {
-  return featuredFirst((MANIFEST.flavors?.[slug]?.media ?? []).filter((m) => !m.cutout)).map(notionAsset);
+  return featuredFirst((MANIFEST.flavors?.[slug]?.media ?? []).filter((m) => !m.cutout && m.place !== "making")).map(notionAsset);
+}
+
+/** One step of how a flavor is made: its photo or video, and its line. */
+export interface MakingStep {
+  photo: Asset;
+  text: string;
+}
+
+/** How a flavor is made, step by step, from the "## Making" section of its recipe page in Notion, in page order. */
+export function flavorMaking(slug: string): MakingStep[] {
+  const flavor = MANIFEST.flavors?.[slug];
+  return (flavor?.making ?? []).flatMap((step) => {
+    const m = flavor?.media.find((x) => x.block === step.block);
+    return m ? [{ photo: notionAsset(m), text: step.text }] : [];
+  });
 }
 
 /** A flavor's own cut-out (a transparent PNG in its recipe's Website section), shown on its gelato-colored circle. */

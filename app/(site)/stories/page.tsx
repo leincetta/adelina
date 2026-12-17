@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo";
-import { StoryScatter } from "@/components/mood/StoryScatter";
+import { StoryIndex } from "@/components/mood/StoryIndex";
+import { WordChain } from "@/components/mood/WordChain";
 import { cutoutsForStory, fruitOnCircle, Picker, photosOf, ratioOf } from "@/lib/figma-photos";
 import { storyFruitText, storyWhen } from "@/lib/story-theme";
 import { getAllStories } from "@/lib/sanity/queries";
@@ -14,17 +15,20 @@ export const metadata: Metadata = pageMetadata({
 });
 
 /**
- * The stories, newest first, as a loose masonry: each its photo in its own
- * shape (or a block of a gelato color), the date and the title under it.
- * Click one to go in.
+ * The stories, newest first, on a modular grid (StoryIndex): square cells,
+ * each card a module sized from its photo's shape and weight; the
+ * title and date small under it. Click one to go in.
  */
 export default async function StoriesPage() {
   const stories = await getAllStories();
 
   return (
-    <div className="overflow-x-clip pt-28 pb-[16vw] md:pt-32">
-      <h1 className="sr-only">Stories</h1>
-      <StoryScatter
+    <div className="overflow-x-clip pt-36 pb-[16vw] md:pt-44">
+      {/* The title as a chain, sliding as you scroll, like the home's words. */}
+      <div className="mb-[10vw] md:mb-[6vw]">
+        <WordChain word="Stories" as="h1" />
+      </div>
+      <StoryIndex
         stories={stories.map((story) => {
           // One of the story's own fruit, and only a single piece (not a handful of berries).
           const fruit = cutoutsForStory(story.slug, storyFruitText(story)).find((c) => !c.tags.includes("many")) ??

@@ -5,6 +5,7 @@ import { BookingForm } from "@/components/BookingForm";
 import { Reveal } from "@/components/Reveal";
 import { siteConfig } from "@/lib/site-config";
 import { getAllFlavors } from "@/lib/sanity/queries";
+import { WordChain } from "@/components/mood/WordChain";
 
 export const metadata: Metadata = pageMetadata({
   title: "Gelato for your event",
@@ -40,11 +41,11 @@ export default async function BookPage({ searchParams }: BookPageProps) {
 
   return (
     <div className="overflow-x-clip pb-16">
-      <header className="px-6 pt-36 pb-[8vw] text-center sm:px-10 md:pt-44">
-        <h1 className="mx-auto max-w-[13ch] text-balance text-display leading-[0.86]">
-          Every story needs an excuse.
-        </h1>
-        <p className="mx-auto mt-6 max-w-[34ch] text-body">
+      {/* The title as a chain, sliding as you scroll, like the home's words; the line under it at body size. */}
+      <header className="pt-36 pb-[8vw] md:pt-44">
+        <WordChain word="Contact" as="h1" />
+        <p className="mx-auto mt-8 max-w-[34ch] px-6 text-center text-body sm:px-10 md:mt-[3vw]">
+          <span className="font-medium">Every story needs an excuse.</span>{" "}
           A birthday. A dinner at home. A night at your café. Every story on
           this site started with someone who had an occasion. Tell me yours.
         </p>

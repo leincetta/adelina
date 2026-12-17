@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Logo } from "./Logo";
 import { siteConfig } from "@/lib/site-config";
@@ -18,21 +18,23 @@ const RIGHT_LINKS = [
 ];
 const ALL_LINKS = [...LEFT_LINKS, ...RIGHT_LINKS];
 
-const SHRINK_AT = 40;
-
 /**
  * No bar, no background: the logo sits big in the middle and the links sit in
  * the corners, right on top of whatever is underneath. A thin strip in the
  * bottom corners does the same. Each link and label is black, and turns light
  * by itself while what's under it is dark (a photo, the black Villa Adelina
- * part), so it can always be read; the logo stays Adelina red.
+ * part), so it can always be read; the logo stays Adelina red, always at
+ * its big size. On the home page it starts huge and black in the middle of
+ * the first screen (where GELATO used to be), and shrinks into its place up
+ * top as you scroll, turning red as it lands. Past the first screen it steps
+ * aside while you scroll down, and comes back when you scroll up.
  */
 
 /** Below this luminance under a label (0 black, 1 white), the label turns light. */
 const DARK = 0.45;
 export function Header() {
   const [open, setOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
+  const mark = useRef<HTMLSpanElement>(null);
   const [pintsLeft, setPintsLeft] = useState(0);
   const pathname = usePathname();
 
@@ -80,8 +82,33 @@ export function Header() {
       });
     };
 
+    // Home only: the logo grows from its spot up top to the width of the screen, centered on the first screen.
+    // Everywhere else it stays put, always visible, at a size that sits beside the menu.
+    const land = () => {
+      const el = mark.current;
+      if (!el) return;
+      if (pathname !== "/") {
+        el.style.transform = "";
+        el.dataset.big = "";
+        return;
+      }
+      const w = el.offsetWidth;
+      const h = el.offsetHeight;
+      const top = el.parentElement!.getBoundingClientRect().top + window.scrollY;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const big = Math.min((0.7 * vw) / w, (0.45 * vh) / h);
+      const p = Math.min(1, Math.max(0, window.scrollY / (vh * 0.6)));
+      const ease = 1 - (1 - p) ** 2;
+      const scale = big + (1 - big) * ease;
+      const dy = (vh / 2 - (top + h / 2)) * (1 - ease);
+      el.style.transform = `translateY(${dy}px) scale(${scale})`;
+      el.style.opacity = "1";
+      el.dataset.big = p < 0.97 ? "1" : "";
+    };
+
     const update = () => {
-      setScrolled(window.scrollY > SHRINK_AT);
+      land();
       adapt();
       ticking = false;
     };
@@ -154,13 +181,20 @@ export function Header() {
               }
             }}
             aria-label="Adelina, home"
-            className="justify-self-center"
+            className="block justify-self-center"
           >
-            <Logo
-              className={`w-auto transition-[height] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                scrolled ? "h-10 sm:h-12" : "h-14 sm:h-20 md:h-24"
-              }`}
-            />
+            {/* Huge and black while it's the home's first screen, red once it's up top. */}
+            <span
+              ref={mark}
+              data-big={pathname === "/" ? "1" : ""}
+              // Hidden on the home until it has been placed, so it never flashes small first.
+              style={pathname === "/" ? { opacity: 0 } : undefined}
+              className="block origin-center will-change-transform data-[big=1]:[--color-cherry:var(--color-tinta)] [&_path]:transition-[fill] [&_path]:duration-300"
+            >
+              <Logo
+                className="block h-10 w-auto sm:h-12 md:h-14"
+              />
+            </span>
           </Link>
 
           {corner(RIGHT_LINKS, "right")}

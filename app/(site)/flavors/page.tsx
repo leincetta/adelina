@@ -5,6 +5,7 @@ import { StoryScatter } from "@/components/mood/StoryScatter";
 import { cutoutsForStory, flavorCutout, fruitOnCircle, flavorMedia, isHeavy, ratioOf } from "@/lib/figma-photos";
 import { gelatoColor } from "@/lib/flavor-tone";
 import { getAllFlavors } from "@/lib/sanity/queries";
+import { WordChain } from "@/components/mood/WordChain";
 
 export const metadata: Metadata = pageMetadata({
   title: "Flavors",
@@ -24,10 +25,11 @@ export default async function FlavorsPage() {
 
   return (
     <div className="overflow-x-clip">
-      <header className="px-6 pt-36 pb-[10vw] text-center sm:px-10 md:pt-44">
-        <h1 className="mx-auto max-w-[14ch] text-balance text-display leading-[0.86]">Everything I’ve churned so far.</h1>
-        <p className="mx-auto mt-6 max-w-[34ch] text-body">
-          Some started at a party. Some started in my kitchen on a Tuesday. If one catches your eye, it can be at your table.
+      {/* The title as a chain, sliding as you scroll, like the home's words; the intro under it at body size. */}
+      <header className="pt-36 pb-[10vw] md:pt-44">
+        <WordChain word="Flavors" as="h1" />
+        <p className="mx-auto mt-8 max-w-[34ch] px-6 text-center text-body sm:px-10 md:mt-[3vw]">
+          Everything I’ve churned so far. Some started at a party, some in my kitchen on a Tuesday. If one catches your eye, it can be at your table.
         </p>
       </header>
 

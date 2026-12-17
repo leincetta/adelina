@@ -55,46 +55,7 @@ export function StoryScatter({ stories, round = false }: { stories: ScatterStory
       h: size * (rh / rw) + 0.22,
       node: (
         <Link href={story.href} className={`block ${ALIGN[i % ALIGN.length]}`} style={{ width: `${size * 100}%` }}>
-          {story.src ? (
-            round ? (
-              <div className="p-[12%]">
-                <Ph ratio="1 / 1" label="" src={story.src} focus={story.focus} tone={i} round />
-              </div>
-            ) : (
-              <Ph ratio={ratio} label="" src={story.src} focus={story.focus} tone={i} />
-            )
-          ) : (
-            // No photo yet: a bright circle of the gelato's color, the thing itself on it, spilling over the edge.
-            <div className={story.heavy ? "px-[12%] pt-[8%] pb-[10%]" : "p-[12%]"}>
-              <div className="relative aspect-square">
-                {/* The circle and what's on it drift apart a little as you scroll, so the thing seems to hover just off it. */}
-                <Float px={6} className="absolute inset-0 rounded-full" style={{ background: story.color ?? GELATO_PALETTE[i % GELATO_PALETTE.length] }} />
-                <Float px={-12} className="absolute inset-0">
-                {story.cutout ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- a transparent cut-out over its circle
-                  <img src={story.cutout} alt="" className={`absolute object-contain ${story.heavy ? "bottom-[-6%] left-[7%] h-[86%] w-[86%] object-bottom" : "top-[-18%] left-[14%] h-[96%] w-[96%]"}`} />
-                ) : story.fruit?.pile ? (
-                  <FruitPile srcs={story.fruit.pile} size={story.fruit.size} />
-                ) : (
-                  story.fruit && (
-                    // eslint-disable-next-line @next/next/no-img-element -- a transparent cut-out over its circle
-                    <img
-                      src={story.fruit.src}
-                      alt=""
-                      className="absolute object-contain"
-                      style={{
-                        width: `${story.fruit.size}%`,
-                        height: `${story.fruit.size}%`,
-                        left: `${(100 - story.fruit.size) / 2 + 10}%`,
-                        top: `${-18 * (story.fruit.size / 96)}%`,
-                      }}
-                    />
-                  )
-                )}
-                </Float>
-              </div>
-            </div>
-          )}
+          <CardArt story={story} i={i} round={round} ratio={ratio} />
           {/* The date and title under it, on the cream: never on the photo. */}
           {story.date && <p className="mt-4 text-small uppercase tracking-[0.02em] text-content-dim">{story.date}</p>}
           <h2 className={`${story.date ? "mt-2" : "mt-4"} text-balance text-[clamp(1.5rem,2.4vw,2.2rem)] leading-[0.95]`}>{story.title}</h2>
@@ -103,6 +64,52 @@ export function StoryScatter({ stories, round = false }: { stories: ScatterStory
     };
   });
   return <Pile items={items} />;
+}
+
+/** A card's picture: the photo in its own shape, or a bright circle of the gelato's color with the thing itself on it. Shared by the Stories index. */
+export function CardArt({ story, i, round = false, ratio }: { story: ScatterStory; i: number; round?: boolean; ratio: string }) {
+  return (
+    story.src ? (
+      round ? (
+        <div className="p-[12%]">
+          <Ph ratio="1 / 1" label="" src={story.src} focus={story.focus} tone={i} round />
+        </div>
+      ) : (
+        <Ph ratio={ratio} label="" src={story.src} focus={story.focus} tone={i} />
+      )
+    ) : (
+      // No photo yet: a bright circle of the gelato's color, the thing itself on it, spilling over the edge.
+      <div className={story.heavy ? "px-[12%] pt-[8%] pb-[10%]" : "p-[12%]"}>
+        <div className="relative aspect-square">
+          {/* The circle and what's on it drift apart a little as you scroll, so the thing seems to hover just off it. */}
+          <Float px={6} className="absolute inset-0 rounded-full" style={{ background: story.color ?? GELATO_PALETTE[i % GELATO_PALETTE.length] }} />
+          <Float px={-12} className="absolute inset-0">
+          {story.cutout ? (
+            // eslint-disable-next-line @next/next/no-img-element -- a transparent cut-out over its circle
+            <img src={story.cutout} alt="" className={`absolute object-contain ${story.heavy ? "bottom-[-6%] left-[7%] h-[86%] w-[86%] object-bottom" : "top-[-18%] left-[14%] h-[96%] w-[96%]"}`} />
+          ) : story.fruit?.pile ? (
+            <FruitPile srcs={story.fruit.pile} size={story.fruit.size} />
+          ) : (
+            story.fruit && (
+              // eslint-disable-next-line @next/next/no-img-element -- a transparent cut-out over its circle
+              <img
+                src={story.fruit.src}
+                alt=""
+                className="absolute object-contain"
+                style={{
+                  width: `${story.fruit.size}%`,
+                  height: `${story.fruit.size}%`,
+                  left: `${(100 - story.fruit.size) / 2 + 10}%`,
+                  top: `${-18 * (story.fruit.size / 96)}%`,
+                }}
+              />
+            )
+          )}
+          </Float>
+        </div>
+      </div>
+    )
+  );
 }
 
 /**

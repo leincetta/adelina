@@ -49,10 +49,12 @@ export function Timeline({ stops, line }: { stops: TimelineStop[]; line?: string
   const first = useRef<HTMLElement>(null);
 
   useEffect(() => {
+    // The strip slides this many pixels for each pixel scrolled: the ride takes half the scroll it would one to one.
+    const SPEED = 2;
     const el = section.current;
     const strip = rail.current;
     if (!el || !strip) return;
-    // How far the strip slides: its width past the screen's. The scroll it takes is as long as that.
+    // How far the strip slides: its width past the screen's. The scroll it takes is half that (SPEED).
     let travel = 0;
     let lineTravel = 0;
     // After the last stop, a little more scroll where nothing moves and the black turns back to the cream.
@@ -62,7 +64,7 @@ export function Timeline({ stops, line }: { stops: TimelineStop[]; line?: string
       // Where the stops take over: when the first one has come in from the right.
       lineTravel = first.current ? Math.min(travel, Math.max(0, first.current.offsetLeft - window.innerWidth * 0.08)) : 0;
       settle = line ? window.innerHeight * 0.7 : 0;
-      el.style.height = `${travel + settle + window.innerHeight}px`;
+      el.style.height = `${travel / SPEED + settle + window.innerHeight}px`;
     };
     measure();
     document.fonts.ready.then(measure);
@@ -70,14 +72,14 @@ export function Timeline({ stops, line }: { stops: TimelineStop[]; line?: string
     const stop = track(el, (_p, rect, vh) => {
       const run = Math.max(0, rect.height - vh);
       const scrolled = Math.min(run, Math.max(0, -rect.top));
-      const x = Math.min(travel, scrolled);
+      const x = Math.min(travel, scrolled * SPEED);
       strip.style.transform = `translate3d(${-x}px, 0, 0)`;
       const screen = panel.current;
       if (line && screen && words.current) {
         // In: the colors turn while the line goes by, done before the first stop arrives.
         const into = ease(clamp01((x / Math.max(1, lineTravel) - 0.1) / 0.7));
         // Out: once the last stop has stopped, they turn back.
-        const out = settle > 0 ? ease(clamp01((scrolled - travel) / settle)) : 0;
+        const out = settle > 0 ? ease(clamp01((scrolled - travel / SPEED) / settle)) : 0;
         const t = into * (1 - out);
         screen.style.backgroundColor = mix(CREAM, BLACK, t);
         // The type turns faster, around the middle of the background's turn, so the two are only the same gray for a moment.

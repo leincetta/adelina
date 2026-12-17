@@ -6,7 +6,8 @@ import { FlavorCard } from "@/components/FlavorCard";
 import { Reveal } from "@/components/Reveal";
 import { Pile } from "@/components/mood/Pile";
 import { photoTile } from "@/components/mood/PileTiles";
-import { type FlavorNutrition, flavorMedia, flavorNutrition, flavorStory } from "@/lib/figma-photos";
+import { type FlavorNutrition, type MakingStep, flavorMaking, flavorMedia, flavorNutrition, flavorStory, ratioOf } from "@/lib/figma-photos";
+import { Ph } from "@/components/mood/MoodBoard";
 import { gelatoColor } from "@/lib/flavor-tone";
 import { absoluteUrl, breadcrumbJsonLd, cardUrl, jsonLd, pageMetadata } from "@/lib/seo";
 import { getAllFlavors, getAllFlavorSlugs, getFlavorBySlug } from "@/lib/sanity/queries";
@@ -47,6 +48,7 @@ export default async function FlavorDetailPage({ params }: FlavorPageProps) {
   const [lead, ...rest] = flavorMedia(flavor.slug);
   const story = flavorStory(flavor.slug);
   const nutrition = flavorNutrition(flavor.slug);
+  const making = flavorMaking(flavor.slug);
 
   const path = `/flavors/${flavor.slug}`;
   const structured = {
@@ -180,6 +182,8 @@ export default async function FlavorDetailPage({ params }: FlavorPageProps) {
         </div>
       )}
 
+      {making.length > 0 && <Making steps={making} name={flavor.name} />}
+
       {flavor.galleryImageUrls && flavor.galleryImageUrls.length > 0 && (
         <section className="px-5 sm:px-8 py-20">
           <div className="w-full grid grid-cols-2 md:grid-cols-3 gap-4">
@@ -208,6 +212,38 @@ export default async function FlavorDetailPage({ params }: FlavorPageProps) {
         </section>
       )}
     </div>
+  );
+}
+
+/**
+ * How it's made, as a short journey: one photo per step, in its own shape,
+ * numbered, with one line under it, in order across the page (three across
+ * on a wide screen, two on a tablet, one under the other on a phone). Calm
+ * and even, unlike the loose masonry: it's read in order.
+ */
+function Making({ steps, name }: { steps: MakingStep[]; name: string }) {
+  return (
+    <section className="px-6 py-[10vw] sm:px-10 md:px-[5vw]" aria-labelledby="making">
+      <h2 id="making" className="text-balance text-[clamp(2.2rem,4.6vw,3.8rem)] leading-[0.88]">
+        How {name} is made
+      </h2>
+      <ol className="mt-12 grid items-start gap-x-[4vw] gap-y-16 sm:grid-cols-2 md:mt-[4vw] lg:grid-cols-3">
+        {steps.map((step, i) => (
+          <li key={step.photo.src}>
+            <Ph
+              ratio={ratioOf(step.photo)}
+              label={step.text}
+              src={step.photo.src}
+              video={step.photo.video}
+              focus={step.photo.focus}
+              tone={i}
+            />
+            <p className="mt-5 text-small uppercase tracking-[0.02em] text-content-dim">{String(i + 1).padStart(2, "0")}</p>
+            {step.text && <p className="mt-2 max-w-[32ch] text-body">{step.text}</p>}
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 
