@@ -1,9 +1,8 @@
 import { NextResponse } from "next/server";
 import { Resend } from "resend";
 import { siteConfig } from "@/lib/site-config";
-import { brandedEmail, paragraphsOf } from "@/lib/email";
+import { brandedEmail, CUSTOMER_FROM, WELCOME_EMAIL } from "@/lib/email";
 import { subscribeSchema } from "@/lib/subscribe-schema";
-import { getSiteSettings } from "@/lib/sanity/queries";
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
@@ -22,7 +21,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const { RESEND_API_KEY, RESEND_AUDIENCE_ID, PINT_CLUB_FROM_EMAIL } = process.env;
+  const { RESEND_API_KEY, RESEND_AUDIENCE_ID } = process.env;
 
   if (!RESEND_API_KEY || !RESEND_AUDIENCE_ID) {
     console.error(
@@ -62,16 +61,12 @@ export async function POST(request: Request) {
   // The signup itself succeeded above — a failed welcome email shouldn't
   // make it look like signing up failed, so this is best-effort only.
   try {
-    const { welcomeEmailSubject, welcomeEmailBody } = await getSiteSettings();
     await resend.emails.send({
-      from: PINT_CLUB_FROM_EMAIL || "Adelina Pint Club <onboarding@resend.dev>",
+      from: CUSTOMER_FROM,
       to: parsed.data.email,
       replyTo: siteConfig.replyEmail,
-      subject: welcomeEmailSubject,
-      ...brandedEmail({
-        preview: paragraphsOf(welcomeEmailBody)[1] ?? welcomeEmailSubject,
-        paragraphs: paragraphsOf(welcomeEmailBody),
-      }),
+      subject: WELCOME_EMAIL.subject,
+      ...brandedEmail({ preview: WELCOME_EMAIL.paragraphs[1], paragraphs: WELCOME_EMAIL.paragraphs }),
     });
   } catch (err) {
     console.error("Pint Club welcome email failed to send:", err);

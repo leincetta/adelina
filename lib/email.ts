@@ -74,6 +74,25 @@ Small-batch gelato · ${escapeHtml(siteConfig.city)}<br>
   return { html, text };
 }
 
+/**
+ * Who customer emails come from: Leandro, writing in his own voice. Replies
+ * go to the brand Gmail (siteConfig.replyEmail), since adelina.nyc has no
+ * inbox. Alerts to Leandro himself keep the orders@ address.
+ */
+export const CUSTOMER_FROM = "Leandro from Adelina <leandro@adelina.nyc>";
+
+/** The Pint Club welcome, in Leandro's voice. */
+export const WELCOME_EMAIL = {
+  subject: "You're in — welcome to the Pint Club",
+  paragraphs: [
+    "You're in, and I'm glad you're here.",
+    "You hear first. Every time I make a batch of pints, I'll write to you here a day before it opens in the shop. Batches are tiny and go fast, so that day matters.",
+    "You taste what's next. New flavors from my kitchen, before anyone else. Tell me which one I should make next: just reply to this email, it comes straight to me.",
+    "No spam, only pints. Leave anytime.",
+    "— Leandro",
+  ],
+};
+
 /** Splits text written with blank lines between paragraphs (the Pint Club welcome) into paragraphs. */
 export function paragraphsOf(text: string): string[] {
   return text

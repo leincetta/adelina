@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { Resend } from "resend";
 import { siteConfig } from "@/lib/site-config";
-import { brandedEmail } from "@/lib/email";
+import { brandedEmail, CUSTOMER_FROM } from "@/lib/email";
 import {
   createOrderRecord,
   decrementPintDropStock,
@@ -189,7 +189,7 @@ async function handlePaidOrder(session: Stripe.Checkout.Session) {
   if (customerEmail) {
     const { error } = await resend.emails
       .send({
-        from: fromAddress(),
+        from: CUSTOMER_FROM,
         to: customerEmail,
         replyTo: siteConfig.replyEmail,
         subject: "Your Adelina pints are confirmed",
@@ -197,9 +197,9 @@ async function handlePaidOrder(session: Stripe.Checkout.Session) {
           preview: `Your order is in: ${itemsSummary}.`,
           paragraphs: [
             `Thank you${firstName ? `, ${firstName}` : ""}. Your order is in: ${itemsSummary}.`,
-            "Batches are tiny, so there are no set pickup times. Leandro will reach out personally to arrange the best way to get your pints to you.",
-            "Reply to this email with any question.",
-            "— Adelina",
+            "I make these in tiny batches, so there are no set pickup times. I'll reach out to you personally to figure out the best way to get your pints to you.",
+            "Any question, just reply to this email: it comes straight to me.",
+            "— Leandro",
           ],
         }),
       })
