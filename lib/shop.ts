@@ -62,29 +62,39 @@ export async function getPintDropById(pageId: string): Promise<PintDrop | null> 
 }
 
 /**
- * Notion has no atomic decrement, so this is read-current-then-write. At this
- * business's volume a true double-sale race is very unlikely; if it happens,
- * `shortBy` reports it so the order email can flag it for a manual refund
- * rather than building reservation/hold logic the scale doesn't need.
+ * Notion has no atomic increment, so this is read-current-then-write. At this
+ * business's volume a true double-sale race is very unlikely; if a sale takes
+ * more than is left, `shortBy` reports it so the order email can flag it for
+ * a manual refund rather than building reservation/hold logic the scale
+ * doesn't need.
  */
-export async function decrementPintDropStock(
+async function changePintDropStock(
   pageId: string,
-  quantityPurchased: number
+  change: number
 ): Promise<{ flavorName: string; shortBy: number }> {
   if (!notion) throw new Error("Notion is not configured.");
   const drop = await getPintDropById(pageId);
   if (!drop) throw new Error(`Pint drop ${pageId} not found in Notion.`);
 
-  const shortBy = Math.max(0, quantityPurchased - drop.quantityAvailable);
-  const newQuantity = Math.max(0, drop.quantityAvailable - quantityPurchased);
+  const target = drop.quantityAvailable + change;
   await notion.pages.update({
     page_id: pageId,
     properties: {
-      "Quantity Available": { number: newQuantity },
+      "Quantity Available": { number: Math.max(0, target) },
     },
   });
 
-  return { flavorName: drop.flavorName, shortBy };
+  return { flavorName: drop.flavorName, shortBy: Math.max(0, -target) };
+}
+
+/** Lowers a drop's stock after a sale. */
+export function decrementPintDropStock(pageId: string, quantityPurchased: number) {
+  return changePintDropStock(pageId, -quantityPurchased);
+}
+
+/** Puts refunded pints back into a drop's stock. */
+export function restockPintDrop(pageId: string, quantityRefunded: number) {
+  return changePintDropStock(pageId, quantityRefunded);
 }
 
 /** Flavor name for a drop without touching stock; falls back to the page id. */
@@ -92,18 +102,37 @@ export async function getPintDropFlavorName(pageId: string): Promise<string> {
   return (await getPintDropById(pageId))?.flavorName ?? pageId;
 }
 
+export interface OrderForSession {
+  pageId: string;
+  status: string | null;
+}
+
 /**
- * True when an order for this Stripe Checkout Session is already in Notion.
- * The webhook uses it to ignore Stripe's retries of an order it already handled.
+ * The Notion order for a Stripe Checkout Session, or null if there is none.
+ * The webhook uses it to ignore Stripe's retries of an order it already
+ * handled, and to find the order again when it is refunded.
  */
-export async function orderExistsForSession(stripeSessionId: string): Promise<boolean> {
-  if (!notion || !ORDERS_DATA_SOURCE_ID) return false;
+export async function findOrderForSession(stripeSessionId: string): Promise<OrderForSession | null> {
+  if (!notion || !ORDERS_DATA_SOURCE_ID) return null;
   const res = await notion.dataSources.query({
     data_source_id: ORDERS_DATA_SOURCE_ID,
     filter: { property: "Stripe Session ID", rich_text: { equals: stripeSessionId } },
     page_size: 1,
   });
-  return res.results.length > 0;
+  const page = res.results.find(isFullPage);
+  if (!page) return null;
+  const statusProp = page.properties["Status"];
+  const status = statusProp?.type === "select" ? (statusProp.select?.name ?? null) : null;
+  return { pageId: page.id, status };
+}
+
+/** Marks an order Refunded. Throws on failure so the webhook can ask Stripe to retry. */
+export async function markOrderRefunded(orderPageId: string): Promise<void> {
+  if (!notion) throw new Error("Notion is not configured.");
+  await notion.pages.update({
+    page_id: orderPageId,
+    properties: { Status: { select: { name: "Refunded" } } },
+  });
 }
 
 interface OrderRecord {
@@ -115,6 +144,8 @@ interface OrderRecord {
   totalQuantity: number;
   amountPaid: number;
   stripeSessionId: string;
+  /** The Pint Drops rows bought, so each drop's page lists its orders and counts what sold. */
+  pintDropIds: string[];
 }
 
 /** Throws when Notion isn't configured or the write fails, so the webhook can ask Stripe to retry. */
@@ -140,6 +171,7 @@ export async function createOrderRecord(order: OrderRecord): Promise<void> {
         ? { rich_text: [{ text: { content: order.customerPhone } }] }
         : { rich_text: [] },
       Flavor: { rich_text: [{ text: { content: order.itemsSummary } }] },
+      "Pint Drop": { relation: [...new Set(order.pintDropIds)].map((id) => ({ id })) },
       Quantity: { number: order.totalQuantity },
       "Amount Paid": { number: order.amountPaid },
       // No set pickup times for now: Leandro arranges the handoff with each

@@ -5,8 +5,10 @@ import { siteConfig } from "@/lib/site-config";
 import {
   createOrderRecord,
   decrementPintDropStock,
+  findOrderForSession,
   getPintDropFlavorName,
-  orderExistsForSession,
+  markOrderRefunded,
+  restockPintDrop,
 } from "@/lib/shop";
 
 interface CartMetadataItem {
@@ -14,14 +16,33 @@ interface CartMetadataItem {
   q: number;
 }
 
+/** The pints in a session, from the cart the checkout route wrote into its metadata. */
+function parseCartItems(session: Stripe.Checkout.Session): CartMetadataItem[] | null {
+  try {
+    const items = JSON.parse(session.metadata?.items ?? "[]");
+    return Array.isArray(items) && items.length > 0 ? items : null;
+  } catch {
+    return null;
+  }
+}
+
+async function summarize(cartItems: CartMetadataItem[]) {
+  const flavorNames = await Promise.all(cartItems.map((item) => getPintDropFlavorName(item.id)));
+  return {
+    flavorNames,
+    itemsSummary: cartItems.map((item, i) => `${flavorNames[i]} ×${item.q}`).join(", "),
+  };
+}
+
+function resendClient() {
+  const { RESEND_API_KEY } = process.env;
+  return RESEND_API_KEY ? new Resend(RESEND_API_KEY) : null;
+}
+
+const fromAddress = () => process.env.PINT_CLUB_FROM_EMAIL || "Adelina <onboarding@resend.dev>";
+
 export async function POST(request: Request) {
-  const {
-    STRIPE_SECRET_KEY,
-    STRIPE_WEBHOOK_SECRET,
-    RESEND_API_KEY,
-    BOOKING_NOTIFICATION_EMAIL,
-    PINT_CLUB_FROM_EMAIL,
-  } = process.env;
+  const { STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET } = process.env;
 
   if (!STRIPE_SECRET_KEY || !STRIPE_WEBHOOK_SECRET) {
     console.error("Stripe webhook: missing STRIPE_SECRET_KEY or STRIPE_WEBHOOK_SECRET.");
@@ -43,12 +64,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid signature." }, { status: 400 });
   }
 
-  if (event.type !== "checkout.session.completed") {
-    return NextResponse.json({ received: true });
+  if (event.type === "checkout.session.completed") {
+    return handlePaidOrder(event.data.object);
   }
+  if (event.type === "charge.refunded") {
+    return handleRefund(stripe, event.data.object);
+  }
+  return NextResponse.json({ received: true });
+}
 
-  const session = event.data.object as Stripe.Checkout.Session;
-
+async function handlePaidOrder(session: Stripe.Checkout.Session) {
   // Cards settle immediately, so a completed session should always be paid.
   // Anything else (a delayed payment method) is left alone rather than
   // logged as a sale that hasn't happened.
@@ -61,13 +86,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ received: true });
   }
 
-  const metadata = session.metadata ?? {};
-
-  let cartItems: CartMetadataItem[];
-  try {
-    cartItems = JSON.parse(metadata.items ?? "[]");
-    if (!Array.isArray(cartItems) || cartItems.length === 0) throw new Error("empty");
-  } catch {
+  const cartItems = parseCartItems(session);
+  if (!cartItems) {
     console.error("Stripe webhook: checkout.session.completed missing/invalid items metadata.", session.id);
     return NextResponse.json({ error: "Missing order metadata." }, { status: 400 });
   }
@@ -77,7 +97,7 @@ export async function POST(request: Request) {
   // handled: if it's there, do nothing, so stock never drops twice and no
   // email goes out twice.
   try {
-    if (await orderExistsForSession(session.id)) {
+    if (await findOrderForSession(session.id)) {
       return NextResponse.json({ received: true, duplicate: true });
     }
   } catch (error) {
@@ -85,8 +105,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Failed to check orders." }, { status: 500 });
   }
 
-  const flavorNames = await Promise.all(cartItems.map((item) => getPintDropFlavorName(item.id)));
-  const itemsSummary = cartItems.map((item, i) => `${flavorNames[i]} ×${item.q}`).join(", ");
+  const { flavorNames, itemsSummary } = await summarize(cartItems);
   const totalQuantity = cartItems.reduce((sum, item) => sum + item.q, 0);
 
   const customerEmail = session.customer_details?.email ?? "";
@@ -107,6 +126,7 @@ export async function POST(request: Request) {
       totalQuantity,
       amountPaid,
       stripeSessionId: session.id,
+      pintDropIds: cartItems.map((item) => item.id),
     });
   } catch (error) {
     console.error("Stripe webhook: failed to log order to Notion.", error);
@@ -130,17 +150,17 @@ export async function POST(request: Request) {
     }
   }
 
-  if (!RESEND_API_KEY) {
+  const resend = resendClient();
+  if (!resend) {
     console.error("Stripe webhook: RESEND_API_KEY missing, no order emails sent.", stockProblems);
     return NextResponse.json({ received: true });
   }
 
-  const resend = new Resend(RESEND_API_KEY);
-
+  const { BOOKING_NOTIFICATION_EMAIL } = process.env;
   if (BOOKING_NOTIFICATION_EMAIL) {
     const { error } = await resend.emails
       .send({
-        from: PINT_CLUB_FROM_EMAIL || "Adelina Shop <onboarding@resend.dev>",
+        from: fromAddress(),
         to: BOOKING_NOTIFICATION_EMAIL,
         replyTo: customerEmail || undefined,
         subject: `${stockProblems.length ? "[CHECK STOCK] " : ""}Pints sold — ${itemsSummary} — ${customerName}`,
@@ -167,7 +187,7 @@ export async function POST(request: Request) {
   if (customerEmail) {
     const { error } = await resend.emails
       .send({
-        from: PINT_CLUB_FROM_EMAIL || "Adelina <onboarding@resend.dev>",
+        from: fromAddress(),
         to: customerEmail,
         replyTo: siteConfig.replyEmail,
         subject: "Your Adelina pints are confirmed",
@@ -182,6 +202,97 @@ export async function POST(request: Request) {
       })
       .catch((error: unknown) => ({ error }));
     if (error) console.error("Stripe webhook: failed to email customer confirmation.", error);
+  }
+
+  return NextResponse.json({ received: true });
+}
+
+/**
+ * A full refund puts the pints back on sale and marks the order Refunded.
+ * A partial refund changes nothing here: which pints it covers is Leandro's
+ * call, so he adjusts stock in Notion himself.
+ */
+async function handleRefund(stripe: Stripe, charge: Stripe.Charge) {
+  if (!charge.refunded) {
+    return NextResponse.json({ received: true, partial: true });
+  }
+
+  const paymentIntentId =
+    typeof charge.payment_intent === "string" ? charge.payment_intent : charge.payment_intent?.id;
+  if (!paymentIntentId) {
+    return NextResponse.json({ received: true });
+  }
+
+  let session: Stripe.Checkout.Session | undefined;
+  try {
+    const sessions = await stripe.checkout.sessions.list({ payment_intent: paymentIntentId, limit: 1 });
+    session = sessions.data[0];
+  } catch (error) {
+    console.error("Stripe webhook: failed to look up the session for a refund.", error);
+    return NextResponse.json({ error: "Failed to look up session." }, { status: 500 });
+  }
+  // Not a pint shop payment (an invoice, say): nothing to put back.
+  const cartItems = session ? parseCartItems(session) : null;
+  if (!session || !cartItems) {
+    return NextResponse.json({ received: true });
+  }
+
+  let order;
+  try {
+    order = await findOrderForSession(session.id);
+  } catch (error) {
+    console.error("Stripe webhook: failed to find the order for a refund.", error);
+    return NextResponse.json({ error: "Failed to check orders." }, { status: 500 });
+  }
+  // No order row (deleted by hand) or already handled: leave stock alone.
+  if (!order || order.status === "Refunded") {
+    return NextResponse.json({ received: true, duplicate: Boolean(order) });
+  }
+
+  // Mark first, as with a sale: the Refunded status is what keeps a retry
+  // from putting the pints back twice.
+  try {
+    await markOrderRefunded(order.pageId);
+  } catch (error) {
+    console.error("Stripe webhook: failed to mark order refunded.", error);
+    return NextResponse.json({ error: "Failed to update order." }, { status: 500 });
+  }
+
+  const { flavorNames, itemsSummary } = await summarize(cartItems);
+  const stockProblems: string[] = [];
+  for (let i = 0; i < cartItems.length; i++) {
+    const item = cartItems[i];
+    try {
+      await restockPintDrop(item.id, item.q);
+    } catch (error) {
+      console.error(`Stripe webhook: failed to restock ${item.id}.`, error);
+      stockProblems.push(`STOCK NOT UPDATED: ${flavorNames[i]} ×${item.q} — add it back by hand in Notion.`);
+    }
+  }
+
+  const resend = resendClient();
+  const { BOOKING_NOTIFICATION_EMAIL } = process.env;
+  if (resend && BOOKING_NOTIFICATION_EMAIL) {
+    const { error } = await resend.emails
+      .send({
+        from: fromAddress(),
+        to: BOOKING_NOTIFICATION_EMAIL,
+        subject: `${stockProblems.length ? "[CHECK STOCK] " : ""}Refunded — ${itemsSummary}`,
+        text: [
+          ...stockProblems,
+          ...(stockProblems.length ? [""] : []),
+          `Refunded: ${itemsSummary}`,
+          `Amount: $${(charge.amount_refunded / 100).toFixed(2)}`,
+          stockProblems.length
+            ? "The order is marked Refunded in Notion."
+            : "The pints are back on sale and the order is marked Refunded in Notion.",
+          `Stripe session: ${session.id}`,
+        ].join("\n"),
+      })
+      .catch((error: unknown) => ({ error }));
+    if (error) console.error("Stripe webhook: failed to email refund notification.", error);
+  } else if (stockProblems.length) {
+    console.error("Stripe webhook: restock problems and no email to report them.", stockProblems);
   }
 
   return NextResponse.json({ received: true });
