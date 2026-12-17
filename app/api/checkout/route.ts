@@ -3,7 +3,20 @@ import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { checkoutSchema } from "@/lib/checkout-schema";
 import { findFlavorForDrop, getPintDropById } from "@/lib/shop";
+import { flavorCutout, flavorMedia } from "@/lib/figma-photos";
 import { getAllFlavors } from "@/lib/sanity/queries";
+import type { Flavor } from "@/lib/types";
+
+/**
+ * The photo Stripe shows next to the pint on its payment page: the flavor's
+ * hero photo, else its first photo in Notion, else its cut-out (the gelato in
+ * its bowl), the same one as on the shop card. Stripe needs a full URL.
+ */
+function productImage(flavor: Flavor | undefined, baseUrl: string): string[] | undefined {
+  if (!flavor) return undefined;
+  const src = flavor.heroImageUrl ?? flavorMedia(flavor.slug)[0]?.src ?? flavorCutout(flavor.slug)?.src;
+  return src ? [new URL(src, baseUrl).toString()] : undefined;
+}
 
 export async function POST(request: Request) {
   if (!siteConfig.shopOpen) return NextResponse.json({ error: "The shop is closed for now." }, { status: 404 });
@@ -53,6 +66,10 @@ export async function POST(request: Request) {
 
   const nonNullDrops = drops as NonNullable<(typeof drops)[number]>[];
 
+  // Derived from the actual incoming request (not a hardcoded domain) so this
+  // works correctly in local dev, preview deployments, and production alike.
+  const baseUrl = new URL(request.url).origin;
+
   const flavors = await getAllFlavors();
 
   const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = nonNullDrops.map((drop, i) => {
@@ -62,7 +79,7 @@ export async function POST(request: Request) {
         currency: "usd",
         product_data: {
           name: `Adelina — ${drop.flavorName} pint`,
-          images: flavor?.heroImageUrl ? [flavor.heroImageUrl] : undefined,
+          images: productImage(flavor, baseUrl),
         },
         unit_amount: Math.round(drop.price * 100),
       },
@@ -70,9 +87,6 @@ export async function POST(request: Request) {
     };
   });
 
-  // Derived from the actual incoming request (not a hardcoded domain) so this
-  // works correctly in local dev, preview deployments, and production alike.
-  const baseUrl = new URL(request.url).origin;
   const stripe = new Stripe(STRIPE_SECRET_KEY);
 
   try {
