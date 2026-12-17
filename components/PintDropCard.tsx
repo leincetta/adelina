@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { MediaFrame } from "./MediaFrame";
+import { FloatingCutout } from "./mood/FloatingCutout";
 import { useCart } from "./CartContext";
 import { gelatoColor } from "@/lib/flavor-tone";
 import type { Flavor, PintDrop } from "@/lib/types";
@@ -11,11 +12,23 @@ interface PintDropCardProps {
   flavor?: Flavor;
   /** Pint photo: the flavor's own, or the one on the Figma Assets page. */
   imageUrl?: string;
+  /**
+   * The flavor's own cut-out (the gelato in its bowl), shown on a circle of
+   * its color when there's no pint photo. Served gelato is heavy, so it
+   * settles on the circle's base.
+   */
+  cutoutUrl?: string;
   /** A slight tilt on the photo only, like a print; the price and the button stay straight. */
   tilt?: number;
 }
 
-export function PintDropCard({ drop, flavor, imageUrl = flavor?.heroImageUrl, tilt = 0 }: PintDropCardProps) {
+export function PintDropCard({
+  drop,
+  flavor,
+  imageUrl = flavor?.heroImageUrl,
+  cutoutUrl,
+  tilt = 0,
+}: PintDropCardProps) {
   const { addItem, items } = useCart();
   const [quantity, setQuantity] = useState(1);
   const [justAdded, setJustAdded] = useState(false);
@@ -26,22 +39,34 @@ export function PintDropCard({ drop, flavor, imageUrl = flavor?.heroImageUrl, ti
   const remaining = Math.max(0, drop.quantityAvailable - alreadyInCart);
 
   function handleAdd() {
-    addItem(drop, imageUrl, quantity);
+    addItem(drop, imageUrl ?? cutoutUrl, quantity);
     setJustAdded(true);
     setTimeout(() => setJustAdded(false), 1500);
   }
 
   return (
     <div>
-      <div style={{ rotate: `${tilt}deg` }}>
-        <MediaFrame
-          src={imageUrl}
-          alt={drop.flavorName}
-          color={gelatoColor(slug)}
-          className="aspect-[4/3] sm:aspect-[4/5]"
-          sizes="(min-width: 640px) 50vw, 100vw"
-        />
-      </div>
+      {!imageUrl && cutoutUrl ? (
+        // Room under and around the circle for the bowl, which rests on its base and spills a little past it.
+        <div role="img" aria-label={drop.flavorName} className="px-[8%] pb-[8%] pt-[4%]">
+          <FloatingCutout
+            src={cutoutUrl}
+            color={gelatoColor(flavor?.slug ?? slug)}
+            float
+            imgStyle={{ left: "6%", bottom: "-7%", width: "88%", height: "88%", objectPosition: "bottom" }}
+          />
+        </div>
+      ) : (
+        <div style={{ rotate: `${tilt}deg` }}>
+          <MediaFrame
+            src={imageUrl}
+            alt={drop.flavorName}
+            color={gelatoColor(flavor?.slug ?? slug)}
+            className="aspect-[4/3] sm:aspect-[4/5]"
+            sizes="(min-width: 640px) 50vw, 100vw"
+          />
+        </div>
+      )}
 
       <div className="mt-4 flex items-start justify-between gap-3">
         <div>

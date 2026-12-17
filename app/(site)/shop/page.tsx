@@ -9,7 +9,7 @@ import { CartProvider } from "@/components/CartContext";
 import { CartPanel } from "@/components/CartPanel";
 import { Motion } from "@/components/mood/Motion";
 import { Rain } from "@/components/mood/Rain";
-import { cutoutsForStory, cutoutsOf, cutoutWidth, Deck, fruitOf, photosOf } from "@/lib/figma-photos";
+import { cutoutsForStory, cutoutsOf, cutoutWidth, Deck, flavorCutout, flavorMedia, fruitOf, photosOf } from "@/lib/figma-photos";
 import { siteConfig } from "@/lib/site-config";
 
 export const metadata: Metadata = pageMetadata({
@@ -39,8 +39,20 @@ export default async function ShopPage() {
   const usedForPints = new Set(drops.map((d) => pintPhoto(d.flavorName)?.src));
   const moodPhotos = pintPhotos.filter((a) => !usedForPints.has(a.src)).concat(photosOf("kitchen"));
   // The fruit of the flavors on sale (a lemon for lemon sorbet), else two from the shared fruit. Single pieces only.
-  const own = cutoutsForStory("shop", drops.map((d) => d.flavorName).join(" · ")).filter((c) => !c.tags.includes("many"));
-  const pool = [...own, ...cutoutsOf("vibe").filter((c) => !c.tags.includes("many") && !c.tags.includes("still"))];
+  // A flavor's own cut-out already sits on its pint's circle, so it isn't
+  // repeated in the margin, neither the Notion copy nor the one in Figma
+  // (named after the flavor, "Blackberry gelato").
+  const cardFlavors = drops.map((d) => findFlavorForDrop(flavors, d.flavorName)).filter((f) => f !== undefined);
+  const onCards = new Set(cardFlavors.map((f) => flavorCutout(f.slug)?.src));
+  const cardNames = new Set(cardFlavors.map((f) => plain(f.name)));
+  const notOnCards = (c: { src: string; name: string }) => !onCards.has(c.src) && !cardNames.has(plain(c.name));
+  const own = cutoutsForStory("shop", drops.map((d) => d.flavorName).join(" · ")).filter(
+    (c) => !c.tags.includes("many") && notOnCards(c)
+  );
+  const pool = [
+    ...own,
+    ...cutoutsOf("vibe").filter((c) => !c.tags.includes("many") && !c.tags.includes("still") && notOnCards(c)),
+  ];
   // Two different fruits (not a lemon and a lemon slice).
   const margin = pool.filter((c, i) => pool.findIndex((o) => fruitOf(o) === fruitOf(c)) === i).slice(0, 2);
   const pintsLeft = drops.reduce((sum, d) => sum + d.quantityAvailable, 0);
@@ -92,7 +104,12 @@ export default async function ShopPage() {
                     <PintDropCard
                       drop={drop}
                       flavor={flavor}
-                      imageUrl={flavor?.heroImageUrl ?? pintPhoto(drop.flavorName)?.src}
+                      imageUrl={
+                        flavor?.heroImageUrl ??
+                        pintPhoto(drop.flavorName)?.src ??
+                        (flavor ? flavorMedia(flavor.slug)[0]?.src : undefined)
+                      }
+                      cutoutUrl={flavor ? flavorCutout(flavor.slug)?.src : undefined}
                       tilt={[-1.6, 1.8, -1, 1.3][i % 4]}
                     />
                   </Reveal>

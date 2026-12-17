@@ -199,12 +199,14 @@ const FLAVOR_NAME_ALIASES: Record<string, string> = {
   sambayon: "zabaione",
 };
 
-/** Finds the flavor page (photo, story) for a drop, ignoring accents, case and the aliases above. */
+/** Finds the flavor page (photo, story) for a drop, ignoring accents, case, a trailing "gelato"/"sorbet" and the aliases above. */
 export function findFlavorForDrop<T extends { name: string }>(
   flavors: T[],
   dropFlavorName: string
 ): T | undefined {
   const key = normalizeFlavorName(dropFlavorName);
   const target = FLAVOR_NAME_ALIASES[key] ?? key;
-  return flavors.find((flavor) => normalizeFlavorName(flavor.name) === target);
+  // "Blackberry" in Pint Drops is "Blackberry gelato" in Recipes: the kind on the end doesn't count.
+  const bare = (name: string) => normalizeFlavorName(name).replace(/ (gelato|sorbet)$/, "");
+  return flavors.find((flavor) => bare(flavor.name) === bare(target));
 }
