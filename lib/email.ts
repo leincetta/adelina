@@ -3,7 +3,8 @@ import { siteConfig } from "@/lib/site-config";
 /**
  * The look of every email that goes to a customer: the red Adelina logo on
  * top, the words in the site's dark brown on its cream, and a small footer.
- * Tables and inline styles only, the way email clients still need it; the
+ * Everything is left-aligned (the 520px column sits in the middle of a wide
+ * window). Tables and inline styles only, the way email clients still need it; the
  * fonts fall back to the reader's own, since web fonts don't load in Gmail.
  * Every email also carries the same words as plain text.
  */
@@ -37,7 +38,7 @@ export function brandedEmail({ preview, paragraphs }: BrandedEmail): { html: str
   const body = paragraphs
     .map(
       (p) =>
-        `<p style="margin:0 0 18px;font-family:${FONT};font-size:16px;line-height:1.55;color:${BROWN};">${escapeHtml(p).replace(/\n/g, "<br>")}</p>`
+        `<p style="margin:0 0 18px;text-align:left;font-family:${FONT};font-size:16px;line-height:1.55;color:${BROWN};">${escapeHtml(p).replace(/\n/g, "<br>")}</p>`
     )
     .join("");
 
@@ -53,12 +54,12 @@ export function brandedEmail({ preview, paragraphs }: BrandedEmail): { html: str
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${escapeHtml(preview)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${CREAM};">
 <tr><td align="center" style="padding:40px 20px;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;">
-<tr><td align="center" style="padding:0 0 36px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;text-align:left;">
+<tr><td align="left" style="padding:0 0 36px;text-align:left;">
 <a href="${SITE}" style="text-decoration:none;"><img src="${LOGO}" width="160" height="57" alt="Adelina" style="display:block;border:0;width:160px;height:auto;"></a>
 </td></tr>
-<tr><td style="padding:0;">${body}</td></tr>
-<tr><td style="padding:28px 0 0;border-top:1px solid #ece2cf;">
+<tr><td align="left" style="padding:0;text-align:left;">${body}</td></tr>
+<tr><td align="left" style="padding:28px 0 0;border-top:1px solid #ece2cf;text-align:left;">
 <p style="margin:0;font-family:${FONT};font-size:12px;line-height:1.6;letter-spacing:0.02em;text-transform:uppercase;color:${BROWN_DIM};">
 Small-batch gelato · ${escapeHtml(siteConfig.city)}<br>
 <a href="${SITE}" style="color:${BROWN_DIM};text-decoration:underline;">${siteConfig.domain}</a> · <a href="${siteConfig.instagram}" style="color:${BROWN_DIM};text-decoration:underline;">${escapeHtml(siteConfig.instagramHandle)}</a>
