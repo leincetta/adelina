@@ -7,9 +7,9 @@ import { Reveal } from "@/components/Reveal";
 import { PintDropCard } from "@/components/PintDropCard";
 import { CartProvider } from "@/components/CartContext";
 import { CartPanel } from "@/components/CartPanel";
-import { Motion } from "@/components/mood/Motion";
-import { Rain } from "@/components/mood/Rain";
-import { cutoutsForStory, cutoutsOf, cutoutWidth, Deck, flavorCutout, flavorMedia, fruitOf, photosOf } from "@/lib/figma-photos";
+import { Pile } from "@/components/mood/Pile";
+import { photoTile } from "@/components/mood/PileTiles";
+import { flavorCutout, flavorMedia, photosOf } from "@/lib/figma-photos";
 import { siteConfig } from "@/lib/site-config";
 
 export const metadata: Metadata = pageMetadata({
@@ -26,8 +26,8 @@ export const dynamic = "force-dynamic";
  * The shop works like a shop: what's left and an "Add to cart" button are
  * visible without scrolling, and everything you click or type stays straight
  * and still. The home's feeling comes in lightly around it: the pint photos
- * tilt a little and step down, the pints' own fruit drifts in the margins
- * (never over a button), and a light rain of photos closes the page.
+ * tilt a little and step down, and a still grid of photos closes the page.
+ * No fruit at all: a lemon next to a Blackberry pint would be confusing.
  */
 export default async function ShopPage() {
   if (!siteConfig.shopOpen) notFound();
@@ -38,23 +38,6 @@ export default async function ShopPage() {
   const pintPhoto = (flavor: string) => pintPhotos.find((a) => plain(a.name).includes(plain(flavor)));
   const usedForPints = new Set(drops.map((d) => pintPhoto(d.flavorName)?.src));
   const moodPhotos = pintPhotos.filter((a) => !usedForPints.has(a.src)).concat(photosOf("kitchen"));
-  // The fruit of the flavors on sale (a lemon for lemon sorbet), else two from the shared fruit. Single pieces only.
-  // A flavor's own cut-out already sits on its pint's circle, so it isn't
-  // repeated in the margin, neither the Notion copy nor the one in Figma
-  // (named after the flavor, "Blackberry gelato").
-  const cardFlavors = drops.map((d) => findFlavorForDrop(flavors, d.flavorName)).filter((f) => f !== undefined);
-  const onCards = new Set(cardFlavors.map((f) => flavorCutout(f.slug)?.src));
-  const cardNames = new Set(cardFlavors.map((f) => plain(f.name)));
-  const notOnCards = (c: { src: string; name: string }) => !onCards.has(c.src) && !cardNames.has(plain(c.name));
-  const own = cutoutsForStory("shop", drops.map((d) => d.flavorName).join(" · ")).filter(
-    (c) => !c.tags.includes("many") && notOnCards(c)
-  );
-  const pool = [
-    ...own,
-    ...cutoutsOf("vibe").filter((c) => !c.tags.includes("many") && !c.tags.includes("still") && notOnCards(c)),
-  ];
-  // Two different fruits (not a lemon and a lemon slice).
-  const margin = pool.filter((c, i) => pool.findIndex((o) => fruitOf(o) === fruitOf(c)) === i).slice(0, 2);
   const pintsLeft = drops.reduce((sum, d) => sum + d.quantityAvailable, 0);
   const headline =
     pintsLeft === 0 ? "The freezer is empty." : pintsLeft === 1 ? "Last pint." : `${pintsLeft} pints left.`;
@@ -64,8 +47,7 @@ export default async function ShopPage() {
       <div className="overflow-x-clip pb-16">
         <section className="relative z-40 grid gap-10 px-5 pt-28 sm:px-8 md:min-h-svh md:grid-cols-12 md:items-center md:gap-6 md:pt-32 md:pb-12">
           <div className="md:col-span-5">
-            <p className="text-small uppercase tracking-[0.02em] text-content-dim">Shop</p>
-            <h1 className="mt-3 max-w-[10ch] text-balance text-display leading-[0.86]">{headline}</h1>
+            <h1 className="max-w-[10ch] text-balance text-display leading-[0.86]">{headline}</h1>
             {pintsLeft > 0 ? (
               <>
                 <p className="mt-6 max-w-[32ch] text-body">
@@ -118,43 +100,14 @@ export default async function ShopPage() {
             </div>
           )}
 
-          {/* Fruit drifting in the margins: under the words on the left and off the top right, never over a button. */}
-          {margin[0] && (
-            <Motion
-              effect="drift"
-              speed={0.6}
-              rotate={-14}
-              className="pointer-events-none absolute left-[22%] top-[74%] hidden md:block"
-              style={{ width: cutoutWidth(margin[0]) ?? "7rem" }}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element -- a transparent cut-out */}
-              <img src={margin[0].src} alt="" aria-hidden className="w-full" />
-            </Motion>
-          )}
-          {margin[1] && (
-            <Motion
-              effect="drift"
-              speed={-0.8}
-              rotate={18}
-              className="pointer-events-none absolute right-[2%] top-[14%] hidden md:block"
-              style={{ width: cutoutWidth(margin[1]) ?? "6rem" }}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element -- a transparent cut-out */}
-              <img src={margin[1].src} alt="" aria-hidden className="w-full" />
-            </Motion>
-          )}
         </section>
 
-        {/* A light rain to close. Its fruit drifts up as you scroll, so it passes behind the pints (the section above sits higher). */}
-        <Rain
-          className="mt-16"
-          seed={17}
-          rows={2}
-          photos={moodPhotos}
-          deck={new Deck(margin)}
-          drawn={false}
-          labels={["A pint, lid off", "Packing the pints", "Pickup, Brooklyn", "Pints on ice"]}
-        />
+        {/* A still grid of photos to close: pints, packing, the kitchen. */}
+        {moodPhotos.length > 0 && (
+          <div className="mt-[12vw] md:mt-[8vw]">
+            <Pile items={moodPhotos.slice(0, 6).map((photo, i) => photoTile(photo, i))} />
+          </div>
+        )}
       </div>
 
       <CartPanel />
