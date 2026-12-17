@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { Resend } from "resend";
 import { siteConfig } from "@/lib/site-config";
+import { brandedEmail } from "@/lib/email";
 import {
   createOrderRecord,
   decrementPintDropStock,
@@ -113,6 +114,7 @@ async function handlePaidOrder(session: Stripe.Checkout.Session) {
   const customerName =
     session.custom_fields?.find((field) => field.key === "customer_name")?.text?.value || "Customer";
   const amountPaid = (session.amount_total ?? 0) / 100;
+  const firstName = customerName === "Customer" ? "" : customerName.trim().split(/\s+/)[0];
 
   // Write the order first. It is the one step that must not be lost, and it
   // is what makes a retry safe. If it fails nothing else has happened yet,
@@ -191,14 +193,15 @@ async function handlePaidOrder(session: Stripe.Checkout.Session) {
         to: customerEmail,
         replyTo: siteConfig.replyEmail,
         subject: "Your Adelina pints are confirmed",
-        text: [
-          `Thank you — your order is in: ${itemsSummary}.`,
-          "",
-          "Batches are tiny, so there are no set pickup times. Leandro will reach out",
-          "personally to arrange the best way to get your pints to you.",
-          "",
-          "— Adelina",
-        ].join("\n"),
+        ...brandedEmail({
+          preview: `Your order is in: ${itemsSummary}.`,
+          paragraphs: [
+            `Thank you${firstName ? `, ${firstName}` : ""}. Your order is in: ${itemsSummary}.`,
+            "Batches are tiny, so there are no set pickup times. Leandro will reach out personally to arrange the best way to get your pints to you.",
+            "Reply to this email with any question.",
+            "— Adelina",
+          ],
+        }),
       })
       .catch((error: unknown) => ({ error }));
     if (error) console.error("Stripe webhook: failed to email customer confirmation.", error);

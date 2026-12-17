@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { Resend } from "resend";
 import { siteConfig } from "@/lib/site-config";
+import { brandedEmail, paragraphsOf } from "@/lib/email";
 import { subscribeSchema } from "@/lib/subscribe-schema";
 import { getSiteSettings } from "@/lib/sanity/queries";
 
@@ -67,7 +68,10 @@ export async function POST(request: Request) {
       to: parsed.data.email,
       replyTo: siteConfig.replyEmail,
       subject: welcomeEmailSubject,
-      text: welcomeEmailBody,
+      ...brandedEmail({
+        preview: paragraphsOf(welcomeEmailBody)[1] ?? welcomeEmailSubject,
+        paragraphs: paragraphsOf(welcomeEmailBody),
+      }),
     });
   } catch (err) {
     console.error("Pint Club welcome email failed to send:", err);
