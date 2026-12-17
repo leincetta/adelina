@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type CSSProperties, type ReactNode, type Ref } from "react";
 import { track } from "@/components/mood/Motion";
 import type { Asset } from "@/lib/figma-photos";
 
@@ -50,7 +50,8 @@ export function Timeline({ stops, line }: { stops: TimelineStop[]; line?: string
 
   useEffect(() => {
     // The strip slides this many pixels for each pixel scrolled: the ride takes half the scroll it would one to one.
-    const SPEED = 2;
+    // On a phone, where only the line rides, it goes one to one so it can be read.
+    let SPEED = 2;
     const el = section.current;
     const strip = rail.current;
     if (!el || !strip) return;
@@ -60,10 +61,14 @@ export function Timeline({ stops, line }: { stops: TimelineStop[]; line?: string
     // After the last stop, a little more scroll where nothing moves and the black turns back to the cream.
     let settle = 0;
     const measure = () => {
+      // On a phone only the line rides sideways; the stops come after it as a column, scrolled the usual way.
+      const phone = window.matchMedia("(max-width: 767px)").matches;
+      SPEED = phone ? 1 : 2;
       travel = Math.max(0, strip.scrollWidth - window.innerWidth);
       // Where the stops take over: when the first one has come in from the right.
-      lineTravel = first.current ? Math.min(travel, Math.max(0, first.current.offsetLeft - window.innerWidth * 0.08)) : 0;
-      settle = line ? window.innerHeight * 0.7 : 0;
+      lineTravel = phone ? travel : first.current ? Math.min(travel, Math.max(0, first.current.offsetLeft - window.innerWidth * 0.08)) : 0;
+      // On a phone the column stays on black and melts back into the cream at its own end.
+      settle = line && !phone ? window.innerHeight * 0.7 : 0;
       el.style.height = `${travel / SPEED + settle + window.innerHeight}px`;
     };
     measure();
@@ -97,6 +102,7 @@ export function Timeline({ stops, line }: { stops: TimelineStop[]; line?: string
   }, [line]);
 
   return (
+    <>
     <section ref={section} className="relative" style={{ height: `${(stops.length * 0.9 + 3) * 100}svh` }}>
       <div
         ref={panel}
@@ -117,41 +123,55 @@ export function Timeline({ stops, line }: { stops: TimelineStop[]; line?: string
               </h2>
             )}
             {stops.map((stop, i) => (
-              <article
-                key={i}
-                ref={i === 0 ? first : undefined}
-                className="grid w-[84vw] shrink-0 items-center gap-6 md:w-[min(72vw,68rem)] md:grid-cols-[1.1fr_1fr] md:gap-12"
-              >
-                <div className="flex max-h-[46svh] justify-center md:max-h-[62svh]">
-                  {stop.visual ??
-                    (stop.photo && (
-                      <figure className="flex max-h-full flex-col">
-                        <Image
-                          src={stop.photo.src}
-                          alt={stop.photo.caption ?? ""}
-                          width={stop.photo.w}
-                          height={stop.photo.h}
-                          sizes="(min-width: 768px) 38vw, 84vw"
-                          className="max-h-[40svh] w-auto object-contain md:max-h-[56svh]"
-                        />
-                        {stop.photo.caption && <figcaption className="mt-3 max-w-[40ch] text-small text-content-dim">{stop.photo.caption}</figcaption>}
-                      </figure>
-                    ))}
-                </div>
-                <div className="max-w-[38ch]">
-                  {/* Just the words: the date is on the line below, no label over them. */}
-                  {stop.text.map((p, j) => (
-                    <p key={j} className={`text-body ${j ? "mt-4" : ""}`}>
-                      {p}
-                    </p>
-                  ))}
-                </div>
-              </article>
+              <Stop key={i} stop={stop} ref={i === 0 ? first : undefined} className="hidden w-[min(72vw,68rem)] shrink-0 md:grid" />
             ))}
           </div>
         </div>
 
       </div>
     </section>
+    {/* On a phone: the stops one under the other, on the black the line left behind, then back to the cream.
+        They rise into the bottom of the line's screen once it has finished riding, so no empty black between. */}
+    <div className={`relative md:hidden ${line ? "-mt-[32svh] bg-black" : ""}`} style={line ? ({ color: mix(INK, CREAM, 1), "--color-content": mix(INK, CREAM, 1), "--color-content-dim": "rgb(160 156 150)" } as CSSProperties) : undefined}>
+      <div className="flex flex-col gap-20 px-[6vw] pt-8 pb-16">
+        {stops.map((stop, i) => (
+          <Stop key={i} stop={stop} className="grid" />
+        ))}
+      </div>
+      {line && <div aria-hidden className="h-[30svh]" style={{ backgroundImage: `linear-gradient(${mix(CREAM, BLACK, 1)}, ${mix(CREAM, BLACK, 0)})` }} />}
+    </div>
+    </>
+  );
+}
+
+/** One stop: its photo (or the map), then its paragraph beside it on a wide screen, under it on a phone. */
+function Stop({ stop, className, ref }: { stop: TimelineStop; className: string; ref?: Ref<HTMLElement> }) {
+  return (
+    <article ref={ref} className={`items-center gap-6 md:grid-cols-[1.1fr_1fr] md:gap-12 ${className}`}>
+      <div className="flex justify-center md:max-h-[62svh]">
+        {stop.visual ??
+          (stop.photo && (
+            <figure className="flex max-h-full flex-col">
+              <Image
+                src={stop.photo.src}
+                alt={stop.photo.caption ?? ""}
+                width={stop.photo.w}
+                height={stop.photo.h}
+                sizes="(min-width: 768px) 38vw, 88vw"
+                className="max-h-[70svh] w-auto object-contain md:max-h-[56svh]"
+              />
+              {stop.photo.caption && <figcaption className="mt-3 max-w-[40ch] text-small text-content-dim">{stop.photo.caption}</figcaption>}
+            </figure>
+          ))}
+      </div>
+      <div className="max-w-[38ch]">
+        {/* Just the words: the date is on the line below, no label over them. */}
+        {stop.text.map((p, j) => (
+          <p key={j} className={`text-body ${j ? "mt-4" : ""}`}>
+            {p}
+          </p>
+        ))}
+      </div>
+    </article>
   );
 }

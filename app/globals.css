@@ -237,3 +237,11 @@ body {
 .night .grain-overlay {
   display: none;
 }
+
+/* A background video never shows Safari's own play button, even when the phone holds it back (Low Power Mode). */
+.no-play-button::-webkit-media-controls,
+.no-play-button::-webkit-media-controls-start-playback-button,
+.no-play-button::-webkit-media-controls-overlay-play-button {
+  display: none !important;
+  -webkit-appearance: none;
+}

@@ -189,6 +189,26 @@ export function FullWord({ text, video, poster }: { text?: string; video?: strin
       if (film.current) film.current.style.opacity = String(1 - Math.max(0, Math.min(1, -rect.top / (rect.height * 0.75))));
     });
   }, [video]);
+  // iPhone Safari can refuse to start a video on its own (Low Power Mode, Data Saver) and shows its play button.
+  // Ask again once it's ready, and again at the first touch or scroll, which counts as the visitor starting it.
+  useEffect(() => {
+    const v = film.current;
+    if (!v) return;
+    v.muted = true;
+    v.defaultMuted = true;
+    const go = () => {
+      if (v.paused) v.play().catch(() => {});
+    };
+    go();
+    v.addEventListener("canplay", go);
+    const events = ["touchstart", "scroll", "click"] as const;
+    events.forEach((e) => window.addEventListener(e, go, { passive: true }));
+    v.addEventListener("playing", () => events.forEach((e) => window.removeEventListener(e, go)), { once: true });
+    return () => {
+      v.removeEventListener("canplay", go);
+      events.forEach((e) => window.removeEventListener(e, go));
+    };
+  }, [video]);
   useEffect(() => {
     if (!text) return;
     const measure = () => {
@@ -207,7 +227,7 @@ export function FullWord({ text, video, poster }: { text?: string; video?: strin
     <div ref={screen} className={`relative flex items-center justify-center overflow-hidden ${video || !text ? "h-svh" : "pt-36 pb-[8vw] md:pt-[16svh]"}`}>
       {video && (
         <>
-          <video ref={film} src={video} poster={poster} autoPlay loop muted playsInline aria-hidden className="absolute inset-0 h-full w-full object-cover" />
+          <video ref={film} src={video} poster={poster} autoPlay loop muted playsInline disablePictureInPicture disableRemotePlayback preload="auto" aria-hidden className="no-play-button absolute inset-0 h-full w-full object-cover" />
           {/* Its bottom edge melts into the cream: no line where the video ends. */}
           <div aria-hidden className="absolute inset-x-0 bottom-0 h-[28%] bg-gradient-to-b from-transparent to-surface" />
         </>
